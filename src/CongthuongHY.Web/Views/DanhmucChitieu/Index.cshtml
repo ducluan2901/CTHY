@@ -1,0 +1,153 @@
+@model List<CongthuongHY.Core.Entities.DanhmucChitieu>
+@{
+    ViewData["Title"] = "Danh mục chỉ tiêu thống kê";
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h4 class="mb-0"><i class="bi bi-list-check me-2"></i>Danh mục chỉ tiêu thống kê</h4>
+    @if (User.IsInRole("Admin") || User.IsInRole("LanhDaoPhong"))
+    {
+        <a asp-action="Create" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-circle me-1"></i>Thêm chỉ tiêu
+        </a>
+    }
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show py-2" role="alert">
+        <i class="bi bi-check-circle me-1"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Lĩnh vực</label>
+                <select name="idLinhVuc" class="form-select form-select-sm" id="filterLinhVuc">
+                    <option value="">-- Tất cả lĩnh vực --</option>
+                    @foreach (var item in (ViewBag.LinhvucList as SelectList ?? new SelectList(new List<object>())))
+                    {
+                        <option value="@item.Value" selected="@(item.Selected ? "selected" : null)">@item.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Nhóm chỉ tiêu</label>
+                <select name="idNhomChitieu" class="form-select form-select-sm">
+                    <option value="">-- Tất cả nhóm --</option>
+                    @foreach (var item in (ViewBag.NhomList as SelectList ?? new SelectList(new List<object>())))
+                    {
+                        <option value="@item.Value" selected="@(item.Selected ? "selected" : null)">@item.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Trạng thái</label>
+                <select name="isActive" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="true" selected="@(ViewBag.IsActive == true ? "selected" : null)">Đang dùng</option>
+                    <option value="false" selected="@(ViewBag.IsActive == false ? "selected" : null)">Đã ẩn</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i>Lọc</button>
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm ms-1">Xóa lọc</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th style="width:110px">Mã CT</th>
+                    <th>Tên chỉ tiêu</th>
+                    <th style="width:160px">Lĩnh vực</th>
+                    <th style="width:180px">Nhóm</th>
+                    <th style="width:100px">Đơn vị tính</th>
+                    <th style="width:90px">Loại DL</th>
+                    <th style="width:50px" class="text-center">TT</th>
+                    <th style="width:80px" class="text-center">Trạng thái</th>
+                    <th style="width:90px" class="text-center">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-4">Không có dữ liệu</td></tr>
+                }
+                @{
+                    string? curLinhVuc = null;
+                }
+                @foreach (var item in Model)
+                {
+                    if (item.LinhVuc?.TenLinhVuc != curLinhVuc)
+                    {
+                        curLinhVuc = item.LinhVuc?.TenLinhVuc;
+                        <tr class="table-primary">
+                            <td colspan="9" class="fw-semibold small py-1">
+                                <i class="bi bi-folder2-open me-1"></i>@item.LinhVuc?.MaLinhVuc – @item.LinhVuc?.TenLinhVuc
+                            </td>
+                        </tr>
+                    }
+                    <tr>
+                        <td class="font-monospace small">@item.MaChitieu</td>
+                        <td>@item.TenChitieu</td>
+                        <td class="small text-muted">@item.LinhVuc?.TenLinhVuc</td>
+                        <td class="small text-muted">@item.NhomChitieu?.TenNhom</td>
+                        <td class="small">@item.DonViTinh</td>
+                        <td>
+                            @{
+                                var (cls, lbl) = item.LoaiDuLieu switch {
+                                    "So" => ("primary", "Số"),
+                                    "NgayThang" => ("info", "Ngày tháng"),
+                                    _ => ("secondary", "Văn bản")
+                                };
+                            }
+                            <span class="badge bg-@cls">@lbl</span>
+                        </td>
+                        <td class="text-center small">@item.ThuTu</td>
+                        <td class="text-center">
+                            @if (item.IsActive)
+                            {
+                                <span class="badge bg-success">Dùng</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Ẩn</span>
+                            }
+                        </td>
+                        <td class="text-center">
+                            @if (User.IsInRole("Admin") || User.IsInRole("LanhDaoPhong"))
+                            {
+                                <a asp-action="Edit" asp-route-id="@item.Id"
+                                   class="btn btn-outline-warning btn-sm py-0 px-1" title="Sửa">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            }
+                            @if (item.IsActive && User.IsInRole("Admin"))
+                            {
+                                <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Ẩn chỉ tiêu này?')">
+                                    @Html.AntiForgeryToken()
+                                    <button class="btn btn-outline-danger btn-sm py-0 px-1" title="Ẩn">
+                                        <i class="bi bi-eye-slash"></i>
+                                    </button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer text-muted small">
+        Tổng: <strong>@Model.Count</strong> chỉ tiêu
+        (@Model.Count(x => x.IsActive) đang dùng, @Model.Count(x => !x.IsActive) đã ẩn)
+    </div>
+</div>

@@ -1,0 +1,138 @@
+@model CongthuongHY.Web.Models.DanhmucBieumauFormViewModel
+@using CongthuongHY.Core.Entities
+@{
+    ViewData["Title"] = "Sửa biểu mẫu báo cáo";
+    var vanbans = ViewBag.Vanbans as List<BieumauVanban> ?? new();
+}
+
+<div class="d-flex align-items-center mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i></a>
+    <h4 class="mb-0">Sửa biểu mẫu – <span class="text-primary">@Model.MaBieumau</span></h4>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show py-2">
+        <i class="bi bi-check-circle me-1"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show py-2">
+        <i class="bi bi-exclamation-triangle me-1"></i>@TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="row g-3">
+    @* Cột trái: form thông tin *@
+    <div class="col-lg-6">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold small py-2">
+                <i class="bi bi-pencil me-1"></i>Thông tin biểu mẫu
+            </div>
+            <div class="card-body">
+                <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    @await Html.PartialAsync("_BieumauForm", Model)
+                    <div class="form-check form-switch mt-3 mb-3">
+                        <input class="form-check-input" type="checkbox" asp-for="IsActive" />
+                        <label class="form-check-label" asp-for="IsActive">Đang sử dụng</label>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            <i class="bi bi-save me-1"></i>Lưu
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    @* Cột phải: file đính kèm *@
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold small py-2">
+                <i class="bi bi-paperclip me-1"></i>File mẫu đính kèm
+                <span class="badge bg-secondary ms-1">@vanbans.Count</span>
+            </div>
+            <div class="card-body">
+                @* Upload form *@
+                <form asp-action="UploadVanban" method="post" enctype="multipart/form-data" class="mb-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="idBieumau" value="@Model.Id" />
+                    <div class="row g-2 align-items-end">
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Chọn file (.xlsx, .xls, .docx, .doc, .pdf)</label>
+                            <input type="file" name="file" class="form-control form-control-sm"
+                                   accept=".xlsx,.xls,.docx,.doc,.pdf" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Ngày hiệu lực</label>
+                            <input type="date" name="ngayHieuLuc" class="form-control form-control-sm"
+                                   value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-success btn-sm">
+                                <i class="bi bi-upload me-1"></i>Tải lên
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                @* Danh sách file *@
+                @if (!vanbans.Any())
+                {
+                    <p class="text-muted small mb-0">Chưa có file nào được đính kèm.</p>
+                }
+                else
+                {
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Tên file</th>
+                                <th style="width:100px">Hiệu lực</th>
+                                <th style="width:80px" class="text-center">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var vb in vanbans.OrderByDescending(v => v.NgayHieuLuc))
+                            {
+                                var ext2 = System.IO.Path.GetExtension(vb.TenFile ?? "").ToLower();
+                                string icon;
+                                if (ext2 == ".pdf") icon = "file-earmark-pdf text-danger";
+                                else if (ext2 == ".xlsx" || ext2 == ".xls") icon = "file-earmark-excel text-success";
+                                else if (ext2 == ".docx" || ext2 == ".doc") icon = "file-earmark-word text-primary";
+                                else icon = "file-earmark text-secondary";
+                                <tr>
+                                    <td class="small">
+                                        <i class="bi bi-@icon me-1"></i>
+                                        <a asp-action="TaiFile" asp-route-id="@vb.Id" class="text-decoration-none">
+                                            @vb.TenFile
+                                        </a>
+                                    </td>
+                                    <td class="small">@vb.NgayHieuLuc.ToString("dd/MM/yyyy")</td>
+                                    <td class="text-center">
+                                        <form asp-action="RemoveVanban" method="post" class="d-inline"
+                                              onsubmit="return confirm('Xóa file này?')">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@vb.Id" />
+                                            <input type="hidden" name="idBieumau" value="@Model.Id" />
+                                            <button class="btn btn-outline-danger btn-sm py-0 px-1" title="Xóa">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

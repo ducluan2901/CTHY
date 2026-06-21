@@ -1,0 +1,58 @@
+@model CongthuongHY.Web.Models.DanhmucChitieuFormViewModel
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger py-2 mb-3">
+        @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+        {
+            <div><i class="bi bi-exclamation-triangle me-1"></i>@err.ErrorMessage</div>
+        }
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="IdLinhVuc" class="form-label fw-semibold"></label>
+        <select asp-for="IdLinhVuc" asp-items="ViewBag.LinhvucList" class="form-select" id="IdLinhVuc">
+            <option value="">-- Chọn lĩnh vực --</option>
+        </select>
+        <span asp-validation-for="IdLinhVuc" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="IdNhomChitieu" class="form-label fw-semibold"></label>
+        <select asp-for="IdNhomChitieu" asp-items="ViewBag.NhomList" class="form-select" id="IdNhomChitieu">
+            <option value="">-- Chọn nhóm --</option>
+        </select>
+        <span asp-validation-for="IdNhomChitieu" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="MaChitieu" class="form-label fw-semibold"></label>
+        <input asp-for="MaChitieu" class="form-control font-monospace" placeholder="VD: CN_001" />
+        <span asp-validation-for="MaChitieu" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="DonViTinh" class="form-label fw-semibold"></label>
+        <input asp-for="DonViTinh" class="form-control" placeholder="VD: Tỷ đồng, Tấn, %" />
+    </div>
+    <div class="col-md-4">
+        <label asp-for="LoaiDuLieu" class="form-label fw-semibold"></label>
+        <select asp-for="LoaiDuLieu" class="form-select">
+            <option value="So">Số</option>
+            <option value="NgayThang">Ngày tháng</option>
+            <option value="VanBan">Văn bản</option>
+        </select>
+    </div>
+    <div class="col-12">
+        <label asp-for="TenChitieu" class="form-label fw-semibold"></label>
+        <input asp-for="TenChitieu" class="form-control" placeholder="Nhập tên chỉ tiêu đầy đủ" />
+        <span asp-validation-for="TenChitieu" class="text-danger small"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="ThuTu" class="form-label fw-semibold"></label>
+        <input asp-for="ThuTu" class="form-control" type="number" min="0" />
+    </div>
+    <div class="col-md-9">
+        <label asp-for="GhiChu" class="form-label fw-semibold"></label>
+        <input asp-for="GhiChu" class="form-control" placeholder="Ghi chú về cách tính, nguồn dữ liệu..." />
+    </div>
+</div>

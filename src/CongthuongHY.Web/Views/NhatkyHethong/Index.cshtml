@@ -1,0 +1,114 @@
+@model List<CongthuongHY.Core.Entities.NhatkyHethong>
+@{
+    ViewData["Title"] = "Nhật ký hệ thống";
+    int trang = ViewBag.Trang;
+    int tongTrang = ViewBag.TongTrang;
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h4 class="mb-0"><i class="bi bi-journal-text me-2"></i>Nhật ký hệ thống</h4>
+    <span class="badge bg-secondary">Tổng: @ViewBag.TongBanGhi bản ghi</span>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Hành động</label>
+                <select name="hanhDong" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    @foreach (var hd in new[] { "DangNhap", "Them", "Sua", "Xoa", "DoiMatKhau", "PheDuyet", "KhoaTaikhoan", "MoKhoaTaikhoan", "DatLaiMatKhau" })
+                    {
+                        <option value="@hd" selected="@(ViewBag.HanhDong == hd ? "selected" : null)">@hd</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Từ ngày</label>
+                <input type="date" name="tuNgay" class="form-control form-control-sm" value="@ViewBag.TuNgay" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Đến ngày</label>
+                <input type="date" name="denNgay" class="form-control form-control-sm" value="@ViewBag.DenNgay" />
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="bi bi-search me-1"></i>Tìm kiếm
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm ms-1">Xóa bộ lọc</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th style="width:160px">Thời gian</th>
+                    <th style="width:140px">Người dùng</th>
+                    <th style="width:120px">Hành động</th>
+                    <th style="width:180px">Bảng dữ liệu</th>
+                    <th style="width:70px">ID</th>
+                    <th>Mô tả</th>
+                    <th style="width:120px">Địa chỉ IP</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">Không có dữ liệu</td></tr>
+                }
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="small">@item.ThoiGian.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                        <td class="small">@(item.Nguoidung?.TenDangNhap ?? $"ID:{item.IdNguoidung}")</td>
+                        <td>
+                            @{
+                                var (cls, icon) = item.HanhDong switch {
+                                    "Them" => ("success", "plus-circle"),
+                                    "Sua" => ("warning", "pencil"),
+                                    "Xoa" => ("danger", "trash"),
+                                    "DangNhap" => ("primary", "box-arrow-in-right"),
+                                    "PheDuyet" => ("info", "check-circle"),
+                                    "KhoaTaikhoan" => ("danger", "lock"),
+                                    "MoKhoaTaikhoan" => ("success", "unlock"),
+                                    _ => ("secondary", "dot")
+                                };
+                            }
+                            <span class="badge bg-@cls text-@(cls == "warning" ? "dark" : "white")">
+                                <i class="bi bi-@icon me-1"></i>@item.HanhDong
+                            </span>
+                        </td>
+                        <td class="small font-monospace">@item.TenBang</td>
+                        <td class="small text-center">@item.IdBanGhi</td>
+                        <td class="small">@item.MoTa</td>
+                        <td class="small font-monospace">@item.DiaChiIp</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (tongTrang > 1)
+    {
+        <div class="card-footer d-flex justify-content-center">
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    @for (int i = 1; i <= tongTrang; i++)
+                    {
+                        <li class="page-item @(i == trang ? "active" : "")">
+                            <a class="page-link" asp-action="Index"
+                               asp-route-trang="@i"
+                               asp-route-hanhDong="@ViewBag.HanhDong"
+                               asp-route-tuNgay="@ViewBag.TuNgay"
+                               asp-route-denNgay="@ViewBag.DenNgay">@i</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        </div>
+    }
+</div>

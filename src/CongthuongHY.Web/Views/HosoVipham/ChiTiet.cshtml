@@ -1,0 +1,78 @@
+@model CongthuongHY.Core.Entities.HosoVipham
+@{
+    ViewData["Title"] = "Chi tiết hồ sơ vi phạm";
+    var (tsCls, tsLbl) = Model.TrangThai switch {
+        "DaXuLy"  => ("success", "Đã xử lý"),
+        "DinhChi" => ("danger",  "Đình chỉ"),
+        _         => ("warning", "Đang xử lý")
+    };
+}
+
+<div class="d-flex align-items-center mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i></a>
+    <div class="flex-grow-1">
+        <h4 class="mb-0">
+            <i class="bi bi-exclamation-triangle me-2"></i>Chi tiết hồ sơ vi phạm
+        </h4>
+        <small class="text-muted">
+            Ngày kiểm tra: @Model.NgayKiemTra.ToString("dd/MM/yyyy")
+            &nbsp;|&nbsp; Người tạo: @(Model.NguoiTao?.HoTen ?? "—")
+        </small>
+    </div>
+    <span class="badge bg-@tsCls fs-6">@tsLbl</span>
+</div>
+
+<div class="card shadow-sm mb-3" style="max-width:760px">
+    <div class="card-header py-2 bg-danger text-white fw-semibold">
+        @(Model.LoaiVipham == "ATTP" ? "Vi phạm An toàn thực phẩm" : "Vi phạm Hàng hóa")
+    </div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">Đơn vị / cá nhân vi phạm</dt>
+            <dd class="col-sm-8 fw-semibold">@Model.TenDonViViPham</dd>
+
+            @if (!string.IsNullOrEmpty(Model.DiaChi))
+            {
+                <dt class="col-sm-4">Địa chỉ</dt>
+                <dd class="col-sm-8">@Model.DiaChi</dd>
+            }
+
+            <dt class="col-sm-4">Nội dung vi phạm</dt>
+            <dd class="col-sm-8" style="white-space:pre-wrap">@Model.NoiDungVipham</dd>
+
+            <dt class="col-sm-4">Hình thức xử lý</dt>
+            <dd class="col-sm-8">@(Model.HinhThucXuLy ?? "Chưa xác định")</dd>
+
+            <dt class="col-sm-4">Số tiền phạt</dt>
+            <dd class="col-sm-8 fw-bold text-danger">
+                @(Model.SoTienPhat.HasValue ? Model.SoTienPhat.Value.ToString("N0") + " đồng" : "Không phạt tiền")
+            </dd>
+
+            <dt class="col-sm-4">Trạng thái</dt>
+            <dd class="col-sm-8"><span class="badge bg-@tsCls">@tsLbl</span></dd>
+
+            <dt class="col-sm-4">Ngày tạo hồ sơ</dt>
+            <dd class="col-sm-8 text-muted small">@Model.NgayTao.ToString("dd/MM/yyyy HH:mm")</dd>
+        </dl>
+    </div>
+</div>
+
+@if (User.IsInRole("Admin") || User.IsInRole("LanhDaoPhong") || User.IsInRole("ChuyenVien"))
+{
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+            <i class="bi bi-pencil me-1"></i>Sửa hồ sơ
+        </a>
+        @if (User.IsInRole("Admin"))
+        {
+            <form asp-action="Delete" method="post"
+                  onsubmit="return confirm('Xóa hồ sơ vi phạm này?')">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button class="btn btn-outline-danger">
+                    <i class="bi bi-trash3 me-1"></i>Xóa
+                </button>
+            </form>
+        }
+    </div>
+}

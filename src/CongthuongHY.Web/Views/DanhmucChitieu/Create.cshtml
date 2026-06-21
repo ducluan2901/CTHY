@@ -1,0 +1,57 @@
+@model CongthuongHY.Web.Models.DanhmucChitieuFormViewModel
+@{
+    ViewData["Title"] = "Thêm chỉ tiêu thống kê";
+}
+
+<div class="d-flex align-items-center mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i></a>
+    <h4 class="mb-0">Thêm chỉ tiêu thống kê</h4>
+</div>
+
+<div class="row">
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+                    @await Html.PartialAsync("_ChitieuForm", Model)
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Thêm</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card border-0 bg-light">
+            <div class="card-body small text-muted">
+                <h6 class="fw-semibold"><i class="bi bi-info-circle me-1"></i>Lưu ý</h6>
+                <ul class="ps-3 mb-0">
+                    <li>Mã chỉ tiêu phải <strong>duy nhất</strong> trong hệ thống</li>
+                    <li>Định dạng gợi ý: <code>CN_001</code>, <code>TM_BDBL_01</code></li>
+                    <li>Loại dữ liệu ảnh hưởng đến form nhập liệu báo cáo</li>
+                    <li>Chỉ tiêu đã sử dụng trong báo cáo <strong>không nên xóa</strong>, chỉ ẩn đi</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.getElementById('IdLinhVuc').addEventListener('change', function () {
+            const id = this.value;
+            const nhomSelect = document.getElementById('IdNhomChitieu');
+            nhomSelect.innerHTML = '<option value="">-- Đang tải... --</option>';
+            if (!id) { nhomSelect.innerHTML = '<option value="">-- Chọn nhóm --</option>'; return; }
+            fetch(`/DanhmucChitieu/GetNhomByLinhvuc?idLinhVuc=${id}`)
+                .then(r => r.json())
+                .then(data => {
+                    nhomSelect.innerHTML = '<option value="">-- Chọn nhóm --</option>';
+                    data.forEach(n => nhomSelect.innerHTML += `<option value="${n.id}">${n.tenNhom}</option>`);
+                });
+        });
+    </script>
+}

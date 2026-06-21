@@ -1,0 +1,102 @@
+@model CongthuongHY.Web.Models.KyBaocaoFormViewModel
+@{
+    ViewData["Title"] = "Sửa kỳ báo cáo";
+    bool daDong = Model.TrangThai == "DaDong";
+}
+
+<div class="d-flex align-items-center mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i></a>
+    <h4 class="mb-0">Sửa kỳ báo cáo – <span class="text-primary">@Model.TenKy</span></h4>
+</div>
+
+@if (daDong)
+{
+    <div class="alert alert-warning py-2 mb-3">
+        <i class="bi bi-lock me-1"></i>Kỳ này đã đóng. Chỉ cho phép xem, không thể chỉnh sửa.
+    </div>
+}
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert alert-danger py-2 mb-3">
+                            @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                            {
+                                <div><i class="bi bi-exclamation-triangle me-1"></i>@err.ErrorMessage</div>
+                            }
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label asp-for="TenKy" class="form-label fw-semibold"></label>
+                        <input asp-for="TenKy" class="form-control" disabled="@(daDong ? "disabled" : null)" />
+                        <span asp-validation-for="TenKy" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="LoaiKy" class="form-label fw-semibold"></label>
+                        <select asp-for="LoaiKy" class="form-select" disabled="@(daDong ? "disabled" : null)">
+                            <option value="Thang">Tháng</option>
+                            <option value="Quy">Quý</option>
+                            <option value="Nam">Năm</option>
+                        </select>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="TuNgay" class="form-label fw-semibold"></label>
+                            <input asp-for="TuNgay" class="form-control" type="date"
+                                   value="@Model.TuNgay.ToString("yyyy-MM-dd")"
+                                   disabled="@(daDong ? "disabled" : null)" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="DenNgay" class="form-label fw-semibold"></label>
+                            <input asp-for="DenNgay" class="form-control" type="date"
+                                   value="@Model.DenNgay.ToString("yyyy-MM-dd")"
+                                   disabled="@(daDong ? "disabled" : null)" />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="HanNopBaocao" class="form-label fw-semibold"></label>
+                        <input asp-for="HanNopBaocao" class="form-control" type="date"
+                               value="@Model.HanNopBaocao.ToString("yyyy-MM-dd")"
+                               disabled="@(daDong ? "disabled" : null)" />
+                    </div>
+                    <div class="mb-4">
+                        <label asp-for="TrangThai" class="form-label fw-semibold"></label>
+                        <select asp-for="TrangThai" class="form-select" disabled="@(daDong ? "disabled" : null)">
+                            <option value="Mo">Mở</option>
+                            <option value="DangThuThap">Đang thu thập</option>
+                            <option value="DaDong">Đã đóng</option>
+                        </select>
+                        <span asp-validation-for="TrangThai" class="text-danger small"></span>
+                    </div>
+
+                    @if (!daDong)
+                    {
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-save me-1"></i>Cập nhật
+                            </button>
+                            <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+                        </div>
+                    }
+                    else
+                    {
+                        <a asp-action="Index" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i>Quay lại
+                        </a>
+                    }
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

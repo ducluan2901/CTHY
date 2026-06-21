@@ -1,0 +1,143 @@
+@model CongthuongHY.Web.Models.TaikhoanCreateViewModel
+@using CongthuongHY.Core.Entities
+@{
+    ViewData["Title"] = "Thêm Tài khoản";
+    var allQuyens = ViewBag.AllQuyens as List<Quyentruycap> ?? new();
+}
+
+<div class="d-flex align-items-center mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i></a>
+    <h4 class="mb-0">Thêm Tài khoản Người dùng</h4>
+</div>
+
+<div class="row">
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <h6 class="text-muted mb-3 border-bottom pb-2">
+                        <i class="bi bi-person me-1"></i> Thông tin cơ bản
+                    </h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="TenDangNhap" class="form-label fw-semibold"></label>
+                            <input asp-for="TenDangNhap" class="form-control" placeholder="vd: nguyen.van.a" />
+                            <span asp-validation-for="TenDangNhap" class="text-danger small"></span>
+                            <div class="form-text">Chỉ dùng chữ thường, số, dấu chấm hoặc gạch dưới</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="IdDonvi" class="form-label fw-semibold"></label>
+                            <select asp-for="IdDonvi" asp-items="ViewBag.DonviList" class="form-select">
+                                <option value="">-- Chọn đơn vị --</option>
+                            </select>
+                            <span asp-validation-for="IdDonvi" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="HoTen" class="form-label fw-semibold"></label>
+                            <input asp-for="HoTen" class="form-control" placeholder="Nguyễn Văn A" />
+                            <span asp-validation-for="HoTen" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Email" class="form-label fw-semibold"></label>
+                            <input asp-for="Email" class="form-control" type="email" placeholder="email@example.com" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="SoDienThoai" class="form-label fw-semibold"></label>
+                            <input asp-for="SoDienThoai" class="form-control" placeholder="0912345678" />
+                        </div>
+                    </div>
+
+                    <h6 class="text-muted mb-3 border-bottom pb-2">
+                        <i class="bi bi-lock me-1"></i> Mật khẩu
+                    </h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="MatKhau" class="form-label fw-semibold"></label>
+                            <div class="input-group">
+                                <input asp-for="MatKhau" class="form-control" type="password" id="matKhauInput" />
+                                <button type="button" class="btn btn-outline-secondary" onclick="togglePass('matKhauInput')">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <span asp-validation-for="MatKhau" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="XacNhanMatKhau" class="form-label fw-semibold"></label>
+                            <input asp-for="XacNhanMatKhau" class="form-control" type="password" />
+                            <span asp-validation-for="XacNhanMatKhau" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input asp-for="BuocDoiMatKhau" class="form-check-input" type="checkbox" checked />
+                                <label asp-for="BuocDoiMatKhau" class="form-check-label">
+                                    Bắt buộc đổi mật khẩu khi đăng nhập lần đầu
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h6 class="text-muted mb-3 border-bottom pb-2">
+                        <i class="bi bi-shield-lock me-1"></i> Phân vai trò
+                    </h6>
+                    <div class="row g-2 mb-4">
+                        @foreach (var q in allQuyens)
+                        {
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox"
+                                           name="QuyenIds" value="@q.Id"
+                                           id="quyen_@q.Id" />
+                                    <label class="form-check-label" for="quyen_@q.Id">
+                                        <span class="badge bg-info text-dark">@q.MaQuyen</span>
+                                        @q.TenQuyen
+                                        @if (!string.IsNullOrEmpty(q.MoTa))
+                                        {
+                                            <br /><small class="text-muted">@q.MoTa</small>
+                                        }
+                                    </label>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save me-1"></i>Tạo tài khoản
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card border-info">
+            <div class="card-header bg-info bg-opacity-10">
+                <small class="fw-semibold"><i class="bi bi-info-circle me-1"></i>Hướng dẫn phân vai trò</small>
+            </div>
+            <div class="card-body">
+                <dl class="small mb-0">
+                    <dt>Admin</dt><dd class="text-muted">Toàn quyền hệ thống, quản trị cấu hình</dd>
+                    <dt>GiamDoc / PhoGiamDoc</dt><dd class="text-muted">Xem tổng hợp, phê duyệt báo cáo cuối</dd>
+                    <dt>LanhDaoPhong</dt><dd class="text-muted">Quản lý theo phòng chuyên môn, trình duyệt</dd>
+                    <dt>ChuyenVien</dt><dd class="text-muted">Nhập liệu, kiểm tra số liệu, trình lãnh đạo</dd>
+                    <dt>CanBoCoso</dt><dd class="text-muted">Nhập và gửi báo cáo từ xã/phường</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function togglePass(id) {
+            const input = document.getElementById(id);
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+    </script>
+}

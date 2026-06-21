@@ -1,0 +1,226 @@
+@model CongthuongHY.Web.Models.InTongHopViewModel
+@{
+    Layout = null;
+    int stt = 0;
+    string locLabel = Model.TrangThaiFilter == "TatCa" ? "Tất cả đã gửi" : "Đã duyệt";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <title>Tổng hợp – @Model.Ky.TenKy</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: "Times New Roman", Times, serif;
+            font-size: 12pt;
+            color: #000;
+            background: #e5e5e5;
+            padding-top: 48px;
+        }
+
+        .page {
+            width: 297mm;
+            min-height: 210mm;
+            margin: 0 auto;
+            background: #fff;
+            padding: 15mm 15mm 20mm 20mm;
+        }
+
+        /* Gov header */
+        .gov-header { display: flex; justify-content: space-between; margin-bottom: 6mm; }
+        .gov-left { font-size: 11pt; line-height: 1.5; text-transform: uppercase; font-weight: 700; }
+        .gov-right { text-align: center; font-size: 11pt; line-height: 1.6; }
+        .gov-right .title-line { font-weight: 700; text-transform: uppercase; }
+        .gov-right .slogan { font-style: italic; }
+        .gov-right .underline { border-bottom: 1px solid #000; width: 70%; margin: 0 auto; }
+
+        /* Doc title */
+        .doc-title { text-align: center; margin: 4mm 0 3mm; }
+        .doc-title h1 { font-size: 14pt; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+        .doc-title .sub { font-size: 10pt; font-style: italic; color: #333; margin-top: 1mm; }
+
+        /* Meta band */
+        .doc-meta {
+            border: 1px solid #888; border-radius: 2px;
+            padding: 2.5mm 5mm; margin-bottom: 4mm;
+            font-size: 10.5pt; display: flex; gap: 8mm; flex-wrap: wrap;
+        }
+        .doc-meta strong { font-weight: 700; }
+
+        /* Section headers */
+        .linhvuc-header {
+            background: #1a3c5e; color: #fff; font-weight: 700; font-size: 11pt;
+            padding: 2mm 4mm; margin-top: 4mm; margin-bottom: 1mm;
+            page-break-after: avoid;
+        }
+        .nhom-header {
+            background: #e8edf4; font-weight: 700; font-size: 10.5pt;
+            padding: 1.5mm 4mm; border-left: 4px solid #1a3c5e;
+            margin-bottom: 1mm; page-break-after: avoid;
+        }
+
+        /* Table */
+        .data-table { width: 100%; border-collapse: collapse; font-size: 9pt; margin-bottom: 2mm; }
+        .data-table th {
+            background: #dce8f5; border: 1px solid #aaa; padding: 1.5mm 2.5mm;
+            text-align: center; font-weight: 700; white-space: nowrap;
+        }
+        .data-table td { border: 1px solid #ccc; padding: 1mm 2.5mm; vertical-align: middle; }
+        .data-table .col-stt { text-align: center; width: 24px; }
+        .data-table .col-ma  { font-family: monospace; font-size: 8.5pt; width: 65px; }
+        .data-table .col-ten { }
+        .data-table .col-dvt { text-align: center; width: 50px; font-size: 8.5pt; }
+        .data-table .col-dv  { text-align: center; width: 36px; font-size: 8.5pt; color: #555; }
+        .data-table .col-num { text-align: right; white-space: nowrap; min-width: 80px; }
+        .data-table tr.zero-row td { color: #aaa; }
+
+        /* Footer */
+        .doc-footer { margin-top: 8mm; page-break-inside: avoid; }
+        .signature-row { display: flex; justify-content: space-between; gap: 10mm; }
+        .signature-block { flex: 1; text-align: center; font-size: 10.5pt; }
+        .signature-block .sig-title { font-weight: 700; font-size: 11pt; text-transform: uppercase; }
+        .signature-block .sig-note  { font-style: italic; font-size: 9.5pt; color: #444; }
+        .signature-block .sig-blank { margin-top: 18mm; }
+
+        /* Print toolbar */
+        .print-bar {
+            position: fixed; top: 0; left: 0; right: 0;
+            background: #1a3c5e; color: #fff; padding: 8px 24px;
+            display: flex; align-items: center; gap: 12px; z-index: 9999;
+            box-shadow: 0 2px 8px rgba(0,0,0,.3);
+        }
+        .print-bar a, .print-bar button {
+            color: #fff; background: rgba(255,255,255,.15);
+            border: 1px solid rgba(255,255,255,.35); border-radius: 4px;
+            padding: 4px 14px; font-size: 13px; cursor: pointer; text-decoration: none;
+        }
+        .print-bar .btn-print { background: #28a745; border-color: #28a745; font-weight: 600; padding: 5px 18px; }
+        .print-bar .spacer { flex: 1; }
+
+        @@media print {
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            body { padding-top: 0; background: #fff; }
+            .print-bar { display: none; }
+            .page { width: 100%; padding: 12mm 12mm 18mm 18mm; margin: 0; }
+            .data-table { page-break-inside: auto; }
+            .data-table tr { page-break-inside: avoid; }
+            .doc-footer { page-break-inside: avoid; }
+
+            @@page {
+                size: A4 landscape;
+                margin: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="print-bar">
+    <a href="javascript:history.back()">&#8592; Quay lại</a>
+    <span class="spacer"></span>
+    <span style="font-size:13px;opacity:.8">Tổng hợp: @Model.Ky.TenKy &mdash; @Model.SoDonVi đơn vị &mdash; @locLabel</span>
+    <button class="btn-print" onclick="window.print()">&#128438; In tổng hợp</button>
+</div>
+
+<div class="page">
+
+    <div class="gov-header">
+        <div class="gov-left">
+            <div>UBND TỈNH HƯNG YÊN</div>
+            <div style="font-weight:700;font-size:12pt">Sở Công Thương</div>
+            <div style="font-size:9pt;border-bottom:1px solid #000;padding-bottom:1mm;margin-top:1mm;font-style:italic;font-weight:400">
+                Số: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/BC-SCT
+            </div>
+        </div>
+        <div class="gov-right">
+            <div class="title-line">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+            <div class="slogan">Độc lập – Tự do – Hạnh phúc</div>
+            <div class="underline">&nbsp;</div>
+        </div>
+    </div>
+
+    <div class="doc-title">
+        <h1>Tổng hợp số liệu báo cáo thống kê<br>Công nghiệp – Thương mại</h1>
+        <div class="sub">Theo Thông tư số 34/2022/TT-BCT &nbsp;|&nbsp; Kỳ: @Model.Ky.TenKy &nbsp;|&nbsp; @locLabel</div>
+    </div>
+
+    <div class="doc-meta">
+        <span><strong>Kỳ báo cáo:</strong> @Model.Ky.TenKy</span>
+        <span><strong>Hạn nộp:</strong> @Model.Ky.HanNopBaocao.ToString("dd/MM/yyyy")</span>
+        <span><strong>Số đơn vị:</strong> @Model.SoDonVi</span>
+        <span><strong>Lọc theo:</strong> @locLabel</span>
+        <span><strong>Ngày in:</strong> @Model.NgayIn.ToString("dd/MM/yyyy HH:mm")</span>
+    </div>
+
+    @foreach (var linhvuc in Model.LinhvucGroups)
+    {
+        <div class="linhvuc-header">@linhvuc.MaLinhVuc &ndash; @linhvuc.TenLinhVuc</div>
+
+        @foreach (var nhom in linhvuc.Nhoms)
+        {
+            <div class="nhom-header">@nhom.MaNhom – @nhom.TenNhom</div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th class="col-stt">STT</th>
+                        <th class="col-ma">Mã CT</th>
+                        <th class="col-ten">Tên chỉ tiêu</th>
+                        <th class="col-dvt">ĐVT</th>
+                        <th class="col-dv" title="Số đơn vị có số liệu">Số ĐV</th>
+                        @foreach (var col in nhom.InputCols)
+                        {
+                            <th class="col-num">@col.TenCot</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var ct in nhom.Chitieus)
+                    {
+                        stt++;
+                        bool hasData = ct.ColSums.Any(kv => kv.Value != 0);
+                        <tr class="@(hasData ? "" : "zero-row")">
+                            <td class="col-stt">@stt</td>
+                            <td class="col-ma">@ct.MaChitieu</td>
+                            <td class="col-ten">@ct.TenChitieu</td>
+                            <td class="col-dvt">@ct.DonViTinh</td>
+                            <td class="col-dv">@(ct.SoDonVi > 0 ? ct.SoDonVi.ToString() : "—")</td>
+                            @foreach (var col in nhom.InputCols)
+                            {
+                                ct.ColSums.TryGetValue(col.MaCot, out var v);
+                                <td class="col-num">@(v != 0 ? v.ToString("N0") : "—")</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    }
+
+    <div class="doc-footer">
+        <div style="text-align:right;font-style:italic;font-size:10.5pt;margin-bottom:5mm">
+            Hưng Yên, ngày @Model.NgayIn.Day tháng @Model.NgayIn.Month năm @Model.NgayIn.Year
+        </div>
+        <div class="signature-row">
+            <div class="signature-block">
+                <div class="sig-title">Người lập biểu</div>
+                <div class="sig-note">(Ký, ghi rõ họ tên)</div>
+                <div class="sig-blank">&nbsp;</div>
+            </div>
+            <div class="signature-block">
+                <div class="sig-title">GIÁM ĐỐC SỞ CÔNG THƯƠNG</div>
+                <div class="sig-note">(Ký, đóng dấu, ghi rõ họ tên)</div>
+                <div class="sig-blank">&nbsp;</div>
+            </div>
+        </div>
+        <div style="margin-top:8mm;font-size:9.5pt;color:#555;border-top:1px dashed #ccc;padding-top:3mm">
+            <strong>Nơi nhận:</strong><br/>
+            – Bộ Công Thương (Cục Kỹ thuật an toàn và Môi trường công nghiệp);<br/>
+            – UBND tỉnh Hưng Yên;<br/>
+            – Lưu: VT, TH.
+        </div>
+    </div>
+
+</div>
+</body>
+</html>

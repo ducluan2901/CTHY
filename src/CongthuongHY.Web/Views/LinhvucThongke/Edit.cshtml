@@ -1,0 +1,82 @@
+@model CongthuongHY.Web.Models.LinhvucFormViewModel
+@{
+    ViewData["Title"] = "Sửa lĩnh vực thống kê";
+    int soNhom = ViewBag.SoNhom ?? 0;
+}
+
+<div class="d-flex align-items-center mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i></a>
+    <h4 class="mb-0"><i class="bi bi-tags me-2"></i>Sửa lĩnh vực thống kê</h4>
+</div>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger py-2">
+        <i class="bi bi-exclamation-triangle me-1"></i>@TempData["Error"]
+    </div>
+}
+
+@if (soNhom > 0)
+{
+    <div class="alert alert-info py-2 mb-3">
+        <i class="bi bi-info-circle me-1"></i>
+        Lĩnh vực này đang có <strong>@soNhom nhóm chỉ tiêu</strong> đang hoạt động.
+        Ẩn lĩnh vực chỉ được thực hiện khi tất cả nhóm đã được ẩn.
+    </div>
+}
+
+<div class="card shadow-sm" style="max-width:560px">
+    <div class="card-body">
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+            @Html.AntiForgeryToken()
+            <div class="mb-3">
+                <label asp-for="MaLinhVuc" class="form-label fw-semibold"></label>
+                <input asp-for="MaLinhVuc" class="form-control text-uppercase"
+                       maxlength="50" />
+                <span asp-validation-for="MaLinhVuc" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="TenLinhVuc" class="form-label fw-semibold"></label>
+                <input asp-for="TenLinhVuc" class="form-control" maxlength="200" />
+                <span asp-validation-for="TenLinhVuc" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="ThuTu" class="form-label fw-semibold"></label>
+                <input asp-for="ThuTu" type="number" class="form-control" style="width:120px" min="0" max="9999" />
+            </div>
+            <div class="mb-4 form-check">
+                @if (soNhom > 0)
+                {
+                    <input asp-for="IsActive" class="form-check-input" type="checkbox" disabled />
+                }
+                else
+                {
+                    <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                }
+                <label asp-for="IsActive" class="form-check-label fw-semibold"></label>
+                @if (soNhom > 0)
+                {
+                    <div class="form-text text-warning">
+                        <i class="bi bi-lock me-1"></i>Không thể ẩn khi còn nhóm chỉ tiêu hoạt động.
+                    </div>
+                    <input type="hidden" name="IsActive" value="true" />
+                }
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-floppy me-1"></i>Cập nhật
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        document.querySelector('[name="MaLinhVuc"]')?.addEventListener('input', function() {
+            this.value = this.value.toUpperCase().replace(/\s/g, '');
+        });
+    </script>
+}

@@ -1,0 +1,140 @@
+@model List<CongthuongHY.Core.Entities.KyBaocao>
+@{
+    ViewData["Title"] = "Quản lý kỳ báo cáo";
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h4 class="mb-0"><i class="bi bi-calendar3 me-2"></i>Quản lý kỳ báo cáo</h4>
+    @if (User.IsInRole("Admin") || User.IsInRole("LanhDaoPhong"))
+    {
+        <a asp-action="Create" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-circle me-1"></i>Tạo kỳ mới
+        </a>
+    }
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show py-2">
+        <i class="bi bi-check-circle me-1"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show py-2">
+        <i class="bi bi-exclamation-triangle me-1"></i>@TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Tên kỳ báo cáo</th>
+                    <th style="width:90px" class="text-center">Loại kỳ</th>
+                    <th style="width:110px">Từ ngày</th>
+                    <th style="width:110px">Đến ngày</th>
+                    <th style="width:110px">Hạn nộp</th>
+                    <th style="width:120px" class="text-center">Trạng thái</th>
+                    <th style="width:120px" class="text-center">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">Chưa có kỳ báo cáo nào</td></tr>
+                }
+                @foreach (var item in Model)
+                {
+                    var (tsCls, tsLabel, tsIcon) = item.TrangThai switch {
+                        "Mo"           => ("success",   "Mở",            "unlock"),
+                        "DangThuThap"  => ("warning",   "Đang thu thập", "hourglass-split"),
+                        "DaDong"       => ("secondary", "Đã đóng",       "lock"),
+                        _              => ("light",     item.TrangThai,  "circle")
+                    };
+                    var loaiLabel = item.LoaiKy switch {
+                        "Thang" => "Tháng",
+                        "Quy"   => "Quý",
+                        "Nam"   => "Năm",
+                        _       => item.LoaiKy
+                    };
+                    bool quaHan = item.HanNopBaocao < DateTime.Today && item.TrangThai != "DaDong";
+
+                    <tr>
+                        <td>
+                            <strong>@item.TenKy</strong>
+                            @if (quaHan)
+                            {
+                                <span class="badge bg-danger ms-1">Quá hạn</span>
+                            }
+                        </td>
+                        <td class="text-center"><span class="badge bg-info text-dark">@loaiLabel</span></td>
+                        <td class="small">@item.TuNgay.ToString("dd/MM/yyyy")</td>
+                        <td class="small">@item.DenNgay.ToString("dd/MM/yyyy")</td>
+                        <td class="small @(quaHan ? "text-danger fw-semibold" : "")">
+                            @item.HanNopBaocao.ToString("dd/MM/yyyy")
+                        </td>
+                        <td class="text-center">
+                            <span class="badge bg-@tsCls">
+                                <i class="bi bi-@tsIcon me-1"></i>@tsLabel
+                            </span>
+                        </td>
+                        <td class="text-center">
+                            @if (User.IsInRole("Admin") || User.IsInRole("LanhDaoPhong"))
+                            {
+                                @if (item.TrangThai != "DaDong")
+                                {
+                                    <a asp-action="Edit" asp-route-id="@item.Id"
+                                       class="btn btn-outline-warning btn-sm py-0 px-1 me-1" title="Sửa">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                }
+
+                                @if (item.TrangThai == "Mo")
+                                {
+                                    <form asp-action="ChuyenTrangThai" method="post" class="d-inline"
+                                          onsubmit="return confirm('Mở thu thập báo cáo cho kỳ này?')">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@item.Id" />
+                                        <input type="hidden" name="trangThai" value="DangThuThap" />
+                                        <button class="btn btn-outline-primary btn-sm py-0 px-1" title="Bắt đầu thu thập">
+                                            <i class="bi bi-play-circle"></i>
+                                        </button>
+                                    </form>
+                                }
+                                else if (item.TrangThai == "DangThuThap")
+                                {
+                                    <form asp-action="ChuyenTrangThai" method="post" class="d-inline"
+                                          onsubmit="return confirm('Đóng kỳ báo cáo này? Sau khi đóng không thể mở lại.')">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@item.Id" />
+                                        <input type="hidden" name="trangThai" value="DaDong" />
+                                        <button class="btn btn-outline-danger btn-sm py-0 px-1" title="Đóng kỳ">
+                                            <i class="bi bi-lock"></i>
+                                        </button>
+                                    </form>
+                                    <form asp-action="GuiNhacNho" asp-route-id="@item.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Gửi email nhắc nhở tất cả đơn vị chưa nộp báo cáo?')">
+                                        @Html.AntiForgeryToken()
+                                        <button class="btn btn-outline-info btn-sm py-0 px-1" title="Gửi nhắc nhở email">
+                                            <i class="bi bi-envelope-exclamation"></i>
+                                        </button>
+                                    </form>
+                                }
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer text-muted small">
+        Tổng: @Model.Count kỳ &nbsp;|&nbsp;
+        Đang mở: @Model.Count(x => x.TrangThai == "Mo")  &nbsp;|&nbsp;
+        Đang thu thập: @Model.Count(x => x.TrangThai == "DangThuThap")  &nbsp;|&nbsp;
+        Đã đóng: @Model.Count(x => x.TrangThai == "DaDong")
+    </div>
+</div>

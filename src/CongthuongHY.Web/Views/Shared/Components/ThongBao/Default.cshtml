@@ -1,0 +1,13 @@
+@model int
+@if (Model > 0)
+{
+    <a asp-controller="BaocaoDientu" asp-action="DanhSachDuyet"
+       class="position-relative me-3 text-decoration-none d-inline-flex align-items-center"
+       title="@Model báo cáo đang chờ xử lý">
+        <i class="bi bi-bell-fill text-warning" style="font-size:1.2rem"></i>
+        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+              style="font-size:.58rem;line-height:1.3;padding:2px 5px">
+            @(Model > 99 ? "99+" : Model.ToString())
+        </span>
+    </a>
+}

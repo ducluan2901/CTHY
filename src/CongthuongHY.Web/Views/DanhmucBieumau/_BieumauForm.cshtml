@@ -1,0 +1,42 @@
+@model CongthuongHY.Web.Models.DanhmucBieumauFormViewModel
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger py-2 mb-3">
+        @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+        {
+            <div><i class="bi bi-exclamation-triangle me-1"></i>@err.ErrorMessage</div>
+        }
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-md-5">
+        <label asp-for="MaBieumau" class="form-label fw-semibold"></label>
+        <input asp-for="MaBieumau" class="form-control font-monospace" placeholder="VD: BM-CN-01" />
+        <span asp-validation-for="MaBieumau" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="LoaiBieumau" class="form-label fw-semibold"></label>
+        <select asp-for="LoaiBieumau" class="form-select">
+            <option value="SoLieu">Số liệu</option>
+            <option value="VanBan">Văn bản</option>
+        </select>
+    </div>
+    <div class="col-12">
+        <label asp-for="TenBieumau" class="form-label fw-semibold"></label>
+        <input asp-for="TenBieumau" class="form-control" placeholder="Nhập tên đầy đủ của biểu mẫu" />
+        <span asp-validation-for="TenBieumau" class="text-danger small"></span>
+    </div>
+    <div class="col-12">
+        <label asp-for="IdLinhVuc" class="form-label fw-semibold"></label>
+        <select asp-for="IdLinhVuc" asp-items="ViewBag.LinhvucList" class="form-select">
+            <option value="">-- Không thuộc lĩnh vực cụ thể --</option>
+        </select>
+    </div>
+    <div class="col-12">
+        <label asp-for="MoTa" class="form-label fw-semibold"></label>
+        <textarea asp-for="MoTa" class="form-control" rows="2"
+                  placeholder="Mô tả ngắn về nội dung, phạm vi báo cáo..."></textarea>
+    </div>
+</div>

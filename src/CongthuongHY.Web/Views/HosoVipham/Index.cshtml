@@ -1,0 +1,183 @@
+@model List<CongthuongHY.Core.Entities.HosoVipham>
+@{
+    ViewData["Title"] = "Hồ sơ vi phạm";
+    int trang      = ViewBag.Page;
+    int totalPages = ViewBag.TotalPages;
+    int total      = ViewBag.Total;
+    string? loaiVipham = ViewBag.LoaiVipham;
+    string? trangThai  = ViewBag.TrangThai;
+    string? tuNgay     = ViewBag.TuNgay;
+    string? denNgay    = ViewBag.DenNgay;
+    string? tuKhoa     = ViewBag.TuKhoa;
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h4 class="mb-0"><i class="bi bi-exclamation-triangle me-2"></i>Hồ sơ vi phạm</h4>
+    @if (User.IsInRole("Admin") || User.IsInRole("LanhDaoPhong") || User.IsInRole("ChuyenVien"))
+    {
+        <a asp-action="Create" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>Thêm hồ sơ
+        </a>
+    }
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show py-2">
+        <i class="bi bi-check-circle me-1"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show py-2">
+        <i class="bi bi-exclamation-triangle me-1"></i>@TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@* Bộ lọc *@
+<div class="card shadow-sm mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Loại vi phạm</label>
+                <select name="loaiVipham" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">-- Tất cả --</option>
+                    <option value="HangHoa"  selected="@(loaiVipham == "HangHoa"  ? "selected" : null)">Hàng hóa</option>
+                    <option value="ATTP"     selected="@(loaiVipham == "ATTP"     ? "selected" : null)">An toàn thực phẩm</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Trạng thái</label>
+                <select name="trangThai" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">-- Tất cả --</option>
+                    <option value="DangXuLy" selected="@(trangThai == "DangXuLy" ? "selected" : null)">Đang xử lý</option>
+                    <option value="DaXuLy"   selected="@(trangThai == "DaXuLy"   ? "selected" : null)">Đã xử lý</option>
+                    <option value="DinhChi"  selected="@(trangThai == "DinhChi"  ? "selected" : null)">Đình chỉ</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Từ ngày</label>
+                <input type="date" name="tuNgay" class="form-control form-control-sm" value="@tuNgay" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Đến ngày</label>
+                <input type="date" name="denNgay" class="form-control form-control-sm" value="@denNgay" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Tìm kiếm</label>
+                <input type="text" name="tuKhoa" class="form-control form-control-sm"
+                       placeholder="Tên đơn vị, nội dung..." value="@tuKhoa" />
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-outline-primary btn-sm w-100">
+                    <i class="bi bi-search"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* Bảng danh sách *@
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th style="width:105px">Ngày KT</th>
+                    <th style="width:100px">Loại</th>
+                    <th>Đơn vị vi phạm</th>
+                    <th>Nội dung vi phạm</th>
+                    <th style="width:140px" class="text-end">Tiền phạt</th>
+                    <th style="width:110px" class="text-center">Trạng thái</th>
+                    <th style="width:120px" class="text-center">Hành động</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">Không có hồ sơ nào.</td></tr>
+                }
+                @foreach (var item in Model)
+                {
+                    var (tsCls, tsLbl) = item.TrangThai switch {
+                        "DaXuLy"  => ("success", "Đã xử lý"),
+                        "DinhChi" => ("danger",  "Đình chỉ"),
+                        _         => ("warning", "Đang xử lý")
+                    };
+                    var loaiCls = item.LoaiVipham == "ATTP" ? "bg-info text-dark" : "bg-secondary";
+                    var loaiLbl = item.LoaiVipham == "ATTP" ? "ATTP" : "Hàng hóa";
+
+                    <tr>
+                        <td class="small">@item.NgayKiemTra.ToString("dd/MM/yyyy")</td>
+                        <td><span class="badge @loaiCls">@loaiLbl</span></td>
+                        <td>
+                            <a asp-action="ChiTiet" asp-route-id="@item.Id"
+                               class="text-decoration-none fw-semibold">@item.TenDonViViPham</a>
+                            @if (!string.IsNullOrEmpty(item.DiaChi))
+                            {
+                                <br /><small class="text-muted"><i class="bi bi-geo-alt me-1"></i>@item.DiaChi</small>
+                            }
+                        </td>
+                        <td class="small text-truncate" style="max-width:280px" title="@item.NoiDungVipham">
+                            @(item.NoiDungVipham.Length > 120 ? item.NoiDungVipham[..120] + "…" : item.NoiDungVipham)
+                        </td>
+                        <td class="text-end small fw-semibold">
+                            @(item.SoTienPhat.HasValue ? item.SoTienPhat.Value.ToString("N0") + " đ" : "—")
+                        </td>
+                        <td class="text-center">
+                            <span class="badge bg-@tsCls">@tsLbl</span>
+                        </td>
+                        <td class="text-center">
+                            <a asp-action="ChiTiet" asp-route-id="@item.Id"
+                               class="btn btn-outline-secondary btn-sm py-0 px-2 me-1" title="Xem">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            @if (User.IsInRole("Admin") || User.IsInRole("LanhDaoPhong") || User.IsInRole("ChuyenVien"))
+                            {
+                                <a asp-action="Edit" asp-route-id="@item.Id"
+                                   class="btn btn-outline-primary btn-sm py-0 px-2 me-1" title="Sửa">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            }
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <form asp-action="Delete" method="post" class="d-inline"
+                                      onsubmit="return confirm('Xóa hồ sơ này?')">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button class="btn btn-outline-danger btn-sm py-0 px-2" title="Xóa">
+                                        <i class="bi bi-trash3"></i>
+                                    </button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center py-2">
+        <small class="text-muted">Tổng: @total hồ sơ | Trang @trang / @totalPages</small>
+        @if (totalPages > 1)
+        {
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    @for (int p = 1; p <= totalPages; p++)
+                    {
+                        <li class="page-item @(p == trang ? "active" : "")">
+                            <a class="page-link" asp-action="Index"
+                               asp-route-trang="@p"
+                               asp-route-loaiVipham="@loaiVipham"
+                               asp-route-trangThai="@trangThai"
+                               asp-route-tuNgay="@tuNgay"
+                               asp-route-denNgay="@denNgay"
+                               asp-route-tuKhoa="@tuKhoa">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    </div>
+</div>

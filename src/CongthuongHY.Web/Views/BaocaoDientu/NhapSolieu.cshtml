@@ -1,0 +1,508 @@
+@model CongthuongHY.Web.Models.NhapBaocaoViewModel
+@{
+    ViewData["Title"] = "Nhập số liệu";
+    bool readOnly = ViewBag.ReadOnly == true;
+    bool quaHan   = Model.HanNop < DateTime.Today;
+    bool traLai   = Model.TrangThai == "YeuCauLaiLai";
+
+    var allNhoms = Model.LinhvucGroups
+        .SelectMany(lv => lv.Nhoms.Select(n => (Nhom: n, LinhVuc: lv)))
+        .OrderBy(x => x.Nhom.MaNhom)
+        .ToList();
+}
+
+<style>
+    .bm-nav-item { cursor:pointer; transition:background .15s; }
+    .bm-nav-item.active { background:#0d6efd !important; color:#fff !important; }
+    .bm-nav-item.active .text-muted { color:rgba(255,255,255,.7) !important; }
+    .bm-nav-item:not(.active):hover { background:#f0f4ff; }
+
+    .ct-num {
+        border:1px solid #dee2e6; border-radius:4px;
+        text-align:right; padding:3px 6px;
+        width:100%; min-width:80px; background:#fff; font-size:.83rem;
+    }
+    .ct-num:focus { outline:none; border-color:#86b7fe; box-shadow:0 0 0 2px rgba(13,110,253,.15); }
+    .ct-num.has-val { background:#f0f7ff; }
+    .ct-num.calc-col { background:#f8f9fa; color:#6c757d; font-style:italic; border-style:dashed; }
+
+    .bm-page { display:none; }
+    .bm-page.active { display:block; }
+
+    .bm-table th { background:#f1f3f9; font-size:.75rem; font-weight:600; white-space:nowrap; }
+    .bm-table td { font-size:.82rem; vertical-align:middle; }
+    .bm-table tr.row-empty td { background:#fffbf0; }
+    .bm-table tr:hover td { background:#f8f9ff; }
+    .bm-table tr.row-empty:hover td { background:#fff5d6; }
+    .bm-table th.calc-hdr { color:#6c757d; font-style:italic; }
+
+    .sticky-bar { position:sticky; bottom:0; z-index:10; background:#fff;
+                  border-top:1px solid #dee2e6; padding:.6rem 1rem; }
+</style>
+
+@* ── Header ── *@
+<div class="d-flex align-items-start mb-3 gap-3">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm mt-1">
+        <i class="bi bi-arrow-left"></i>
+    </a>
+    <a asp-action="LichSuSolieu" asp-route-id="@Model.IdBaocao"
+       class="btn btn-outline-secondary btn-sm mt-1" title="Lịch sử thay đổi">
+        <i class="bi bi-clock-history"></i>
+    </a>
+    <a asp-action="InBaocao" asp-route-id="@Model.IdBaocao"
+       class="btn btn-outline-dark btn-sm mt-1" target="_blank" title="In / xuất báo cáo">
+        <i class="bi bi-printer me-1"></i>In
+    </a>
+    @if (!readOnly)
+    {
+        <a asp-action="XuatMauExcel" asp-route-idBaocao="@Model.IdBaocao"
+           class="btn btn-outline-success btn-sm mt-1" title="Tải mẫu Excel để nhập offline">
+            <i class="bi bi-file-earmark-arrow-down me-1"></i>Tải mẫu
+        </a>
+        <button type="button" class="btn btn-outline-primary btn-sm mt-1"
+                title="Nhập số liệu từ file Excel đã điền"
+                data-bs-toggle="modal" data-bs-target="#modalNhapExcel">
+            <i class="bi bi-file-earmark-arrow-up me-1"></i>Nhập Excel
+        </button>
+    }
+    <div class="flex-grow-1">
+        <h5 class="mb-0 fw-bold">
+            @(readOnly ? "Xem báo cáo" : "Nhập số liệu")
+            <span class="fw-normal text-primary ms-1">@Model.TenKy</span>
+        </h5>
+        <small class="text-muted"><i class="bi bi-building me-1"></i>@Model.TenDonvi</small>
+    </div>
+    <div class="d-flex gap-2 align-items-center flex-shrink-0">
+        @if (quaHan && !readOnly) { <span class="badge bg-danger">Quá hạn</span> }
+        @{
+            var (tsCls, tsLbl) = Model.TrangThai switch {
+                "DuThao"       => ("secondary","Bản nháp"),
+                "DaGui"        => ("primary",  "Đã gửi"),
+                "TiepNhan"     => ("info",     "Tiếp nhận"),
+                "KiemTra"      => ("warning",  "Kiểm tra"),
+                "ChoDuyet"     => ("warning",  "Chờ duyệt"),
+                "DaDuyet"      => ("success",  "Đã duyệt"),
+                "YeuCauLaiLai" => ("danger",   "Trả lại"),
+                _              => ("light",    Model.TrangThai)
+            };
+        }
+        <span class="badge bg-@tsCls">@tsLbl</span>
+        @if (Model.LanGui > 1) { <span class="badge bg-warning text-dark">Lần @Model.LanGui</span> }
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show py-2 mb-2">
+        <i class="bi bi-check-circle me-1"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (traLai && !string.IsNullOrEmpty(Model.LyDoTraLai))
+{
+    <div class="alert alert-danger py-2 mb-2">
+        <strong><i class="bi bi-arrow-return-left me-1"></i>Lý do trả lại:</strong> @Model.LyDoTraLai
+    </div>
+}
+
+@if (!allNhoms.Any())
+{
+    <div class="alert alert-warning">
+        <i class="bi bi-exclamation-triangle me-1"></i>Chưa có chỉ tiêu. Liên hệ quản trị viên.
+    </div>
+}
+else
+{
+    <form id="frmNhap" method="post" novalidate>
+        @Html.AntiForgeryToken()
+
+        <div class="row g-2" style="min-height:60vh">
+
+            @* ── Sidebar ── *@
+            <div class="col-lg-3 col-md-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-header py-2 d-flex align-items-center justify-content-between">
+                        <span class="fw-semibold small">
+                            <i class="bi bi-list-ol me-1 text-primary"></i>Biểu mẫu
+                        </span>
+                        <span class="badge bg-light text-secondary" id="overallBadge">0/@allNhoms.Count</span>
+                    </div>
+                    <div class="overflow-auto" style="max-height:75vh">
+                        @{ int navIdx = 0; }
+                        @foreach (var (nhom, lv) in allNhoms)
+                        {
+                            var maSo   = nhom.MaNhom.Split('/')[0];
+                            int total  = nhom.Chitieus.Count * nhom.CotConfigs.Count(c => !c.IsCalculated);
+                            int filled = nhom.Chitieus.Sum(c => c.SolieuCots.Count(kv => kv.Value.HasValue));
+
+                            <div class="bm-nav-item d-flex align-items-center gap-2 px-3 py-2 border-bottom @(navIdx == 0 ? "active" : "")"
+                                 data-target="bm-@navIdx" onclick="switchBm(this)">
+                                <span class="badge rounded-pill flex-shrink-0"
+                                      style="min-width:30px;background:@(navIdx == 0 ? "rgba(255,255,255,.3)" : "#6c757d")">
+                                    @maSo
+                                </span>
+                                <div class="flex-grow-1 lh-sm" style="min-width:0">
+                                    <div class="small fw-medium text-truncate" title="@nhom.TenNhom">@nhom.TenNhom</div>
+                                    <div class="text-muted" style="font-size:.7rem">@lv.TenLinhVuc</div>
+                                </div>
+                                <span class="bm-counter flex-shrink-0" style="font-size:.7rem;color:#6c757d">
+                                    @filled/@total
+                                </span>
+                            </div>
+                            navIdx++;
+                        }
+                    </div>
+                </div>
+            </div>
+
+            @* ── Nội dung biểu mẫu ── *@
+            <div class="col-lg-9 col-md-8">
+                @{ int pageIdx = 0; }
+                @foreach (var (nhom, lv) in allNhoms)
+                {
+                    var maSo = nhom.MaNhom.Split('/')[0];
+                    var inputCols = nhom.CotConfigs.Where(c => !c.IsCalculated).ToList();
+                    var calcCols  = nhom.CotConfigs.Where(c => c.IsCalculated).ToList();
+                    bool hasCols  = nhom.CotConfigs.Any();
+
+                    <div class="bm-page @(pageIdx == 0 ? "active" : "")" id="bm-@pageIdx">
+                        <div class="card shadow-sm">
+                            <div class="card-header py-2 d-flex align-items-center gap-2">
+                                <span class="badge bg-primary px-2 py-1 font-monospace">@nhom.MaNhom</span>
+                                <span class="fw-semibold small flex-grow-1">@nhom.TenNhom</span>
+                                <span class="badge bg-light text-secondary border small">@lv.TenLinhVuc</span>
+                                @if (!readOnly)
+                                {
+                                    <span class="bm-prog-txt small text-muted ms-1"></span>
+                                }
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="table table-sm table-bordered bm-table mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th class="text-center" style="width:36px">#</th>
+                                            <th style="width:76px">Mã CT</th>
+                                            <th>Tên chỉ tiêu</th>
+                                            <th class="text-center" style="width:64px">ĐVT</th>
+                                            @if (hasCols)
+                                            {
+                                                @foreach (var col in inputCols)
+                                                {
+                                                    <th class="text-center" style="min-width:90px">@col.TenCot</th>
+                                                }
+                                                @foreach (var col in calcCols)
+                                                {
+                                                    <th class="text-center calc-hdr" style="min-width:80px" title="Tự tính: @col.Formula">
+                                                        @col.TenCot
+                                                    </th>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <th class="text-center" style="width:120px">Số liệu</th>
+                                            }
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @{ int stt = 1; }
+                                        @foreach (var ct in nhom.Chitieus)
+                                        {
+                                            bool anyVal  = ct.SolieuCots.Any(kv => kv.Value.HasValue);
+                                            bool isChild = ct.TenChitieu.StartsWith("  ");
+
+                                            <tr class="@(!anyVal && !readOnly ? "row-empty" : "")">
+                                                <td class="text-center text-muted small">@(stt++)</td>
+                                                <td class="font-monospace text-muted small">@ct.MaChitieu</td>
+                                                <td class="@(isChild ? "ps-4 text-muted" : "fw-medium")">
+                                                    @ct.TenChitieu.Trim()
+                                                </td>
+                                                <td class="text-center text-muted small">@ct.DonViTinh</td>
+
+                                                @if (hasCols)
+                                                {
+                                                    @foreach (var col in inputCols)
+                                                    {
+                                                        ct.SolieuCots.TryGetValue(col.MaCot, out var v);
+                                                        <td>
+                                                            @if (readOnly)
+                                                            {
+                                                                <span class="d-block text-end small pe-1">
+                                                                    @(v.HasValue ? v.Value.ToString("G") : "—")
+                                                                </span>
+                                                            }
+                                                            else
+                                                            {
+                                                                <input type="number" step="any"
+                                                                       name="sol_@(ct.IdChitieu)_@col.MaCot"
+                                                                       class="ct-num @(v.HasValue ? "has-val" : "")"
+                                                                       value="@v"
+                                                                       data-ctid="@ct.IdChitieu"
+                                                                       data-col="@col.MaCot" />
+                                                            }
+                                                        </td>
+                                                    }
+                                                    @foreach (var col in calcCols)
+                                                    {
+                                                        <td>
+                                                            <input type="text" readonly
+                                                                   class="ct-num calc-col"
+                                                                   data-ctid="@ct.IdChitieu"
+                                                                   data-calc="@col.MaCot"
+                                                                   data-formula="@col.Formula"
+                                                                   value="" />
+                                                        </td>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <td><span class="text-muted small">—</span></td>
+                                                }
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="card-footer d-flex justify-content-between align-items-center py-2 bg-white">
+                                @if (pageIdx > 0)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-secondary"
+                                            onclick="switchBmIdx(@(pageIdx-1))">
+                                        <i class="bi bi-chevron-left"></i> Biểu trước
+                                    </button>
+                                }
+                                else { <span></span> }
+
+                                <small class="text-muted">@(pageIdx+1) / @allNhoms.Count</small>
+
+                                @if (pageIdx < allNhoms.Count - 1)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-secondary"
+                                            onclick="switchBmIdx(@(pageIdx+1))">
+                                        Biểu tiếp <i class="bi bi-chevron-right"></i>
+                                    </button>
+                                }
+                                else { <span></span> }
+                            </div>
+                        </div>
+                    </div>
+
+                    pageIdx++;
+                }
+            </div>
+        </div>
+
+        @if (!readOnly)
+        {
+            <div class="sticky-bar d-flex gap-2 align-items-center mt-2">
+                <button type="submit" id="btnLuu"
+                        formaction="@Url.Action("LuuNhap", new { id = Model.IdBaocao })"
+                        class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-save me-1"></i>Lưu bản nháp
+                </button>
+                <button type="submit"
+                        formaction="@Url.Action("GuiBaocao", new { id = Model.IdBaocao })"
+                        class="btn btn-success btn-sm"
+                        onclick="return confirm('Xác nhận gửi báo cáo? Sau khi gửi không thể chỉnh sửa.')">
+                    <i class="bi bi-send me-1"></i>@(traLai ? "Gửi lại" : "Gửi báo cáo")
+                </button>
+                <span class="text-muted small ms-1">
+                    Hạn: <strong class="@(quaHan?"text-danger":"")">@Model.HanNop.ToString("dd/MM/yyyy")</strong>
+                </span>
+                <span id="dirtyBadge" class="badge bg-warning text-dark ms-auto" style="display:none">
+                    <i class="bi bi-circle-fill me-1" style="font-size:.5rem"></i>Chưa lưu
+                </span>
+            </div>
+        }
+    </form>
+}
+
+@* Modal nhập từ Excel *@
+<div class="modal fade" id="modalNhapExcel" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title fw-semibold">
+                    <i class="bi bi-file-earmark-arrow-up me-1 text-primary"></i>Nhập từ Excel
+                </h6>
+                <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="NhapTuExcel" asp-route-idBaocao="@Model.IdBaocao"
+                  method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <div class="modal-body py-3">
+                    <p class="small text-muted mb-2">
+                        Chọn file Excel đã tải về từ <strong>Tải mẫu</strong> và điền số liệu
+                        vào các ô màu vàng.
+                    </p>
+                    <input type="file" name="file" accept=".xlsx"
+                           class="form-control form-control-sm" required />
+                    <div class="form-text">Chỉ hỗ trợ định dạng .xlsx</div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-secondary btn-sm"
+                            data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="bi bi-upload me-1"></i>Nhập
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function() {
+    var navItems = document.querySelectorAll('.bm-nav-item');
+    var pages    = document.querySelectorAll('.bm-page');
+
+    // ── Chuyển biểu ──────────────────────────────────────────────
+    window.switchBm = function(el) {
+        navItems.forEach(n => n.classList.remove('active'));
+        pages.forEach(p => p.classList.remove('active'));
+        el.classList.add('active');
+        document.getElementById(el.dataset.target).classList.add('active');
+        updateNavBadgeColors();
+    };
+
+    window.switchBmIdx = function(idx) {
+        switchBm(navItems[idx]);
+        navItems[idx].scrollIntoView({ block:'nearest' });
+    };
+
+    function updateNavBadgeColors() {
+        navItems.forEach(function(nav, i) {
+            var badge = nav.querySelector('.badge');
+            if (!badge) return;
+            if (nav.classList.contains('active')) {
+                badge.style.background = 'rgba(255,255,255,.3)';
+                return;
+            }
+            var ctr = nav.querySelector('.bm-counter');
+            if (!ctr) return;
+            var parts = ctr.textContent.split('/');
+            var filled = parseInt(parts[0])||0, total = parseInt(parts[1])||0;
+            badge.style.background = total > 0 && filled >= total ? '#198754'
+                : filled > 0 ? '#fd7e14' : '#6c757d';
+        });
+    }
+
+    // ── Tính cột tính toán (formula: "cotX/cotY*100") ────────────
+    function evalFormula(formula, row) {
+        if (!formula) return '';
+        var inputs = {};
+        row.querySelectorAll('input[data-col]').forEach(function(inp) {
+            inputs[inp.dataset.col] = parseFloat(inp.value) || 0;
+        });
+        // Replace cotN with numeric value
+        var expr = formula.replace(/cot(\d+)/g, function(_, n) {
+            return inputs['cot' + n] !== undefined ? inputs['cot' + n] : '0';
+        });
+        try {
+            var result = Function('"use strict"; return (' + expr + ')')();
+            if (!isFinite(result) || isNaN(result)) return '';
+            return Math.round(result * 100) / 100;
+        } catch(e) { return ''; }
+    }
+
+    function refreshCalcCols(row) {
+        row.querySelectorAll('input[data-calc]').forEach(function(calc) {
+            var val = evalFormula(calc.dataset.formula, row);
+            calc.value = val !== '' ? val : '';
+        });
+    }
+
+    // ── Keyboard nav ─────────────────────────────────────────────
+    document.addEventListener('keydown', function(e) {
+        var el = e.target;
+        if (!el.classList.contains('ct-num') || el.readOnly) return;
+
+        if (e.key === 'Enter' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            var page   = el.closest('.bm-page');
+            var inputs = Array.from(page.querySelectorAll('input.ct-num:not([readonly])'));
+            var idx    = inputs.indexOf(el);
+            if (idx < inputs.length - 1) inputs[idx + 1].focus();
+        }
+        if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            var page   = el.closest('.bm-page');
+            var inputs = Array.from(page.querySelectorAll('input.ct-num:not([readonly])'));
+            var idx    = inputs.indexOf(el);
+            if (idx > 0) inputs[idx - 1].focus();
+        }
+    });
+
+    document.querySelectorAll('input.ct-num:not([readonly])').forEach(function(inp) {
+        inp.addEventListener('focus', function() { this.select(); });
+    });
+
+    // ── Counters + dirty ─────────────────────────────────────────
+    var isDirty = false;
+
+    function refreshCounters() {
+        var totalFilled = 0, totalAll = 0;
+
+        navItems.forEach(function(nav, i) {
+            var page = document.getElementById('bm-' + i);
+            if (!page) return;
+            var inputs = page.querySelectorAll('input.ct-num:not([readonly])');
+            var filled = 0;
+            inputs.forEach(function(inp) {
+                var v = inp.value.trim();
+                inp.classList.toggle('has-val', v !== '');
+                filled += v !== '' ? 1 : 0;
+                var row = inp.closest('tr');
+                if (row) {
+                    var rowInputs = row.querySelectorAll('input.ct-num:not([readonly])');
+                    var rowHasAny = Array.from(rowInputs).some(r => r.value.trim() !== '');
+                    row.classList.toggle('row-empty', !rowHasAny);
+                }
+            });
+
+            totalFilled += filled;
+            totalAll    += inputs.length;
+
+            var ctr = nav.querySelector('.bm-counter');
+            if (ctr) ctr.textContent = filled + '/' + inputs.length;
+
+            var progTxt = page.querySelector('.bm-prog-txt');
+            if (progTxt) progTxt.textContent = filled + '/' + inputs.length;
+        });
+
+        var ob = document.getElementById('overallBadge');
+        if (ob) ob.textContent = totalFilled + '/' + totalAll;
+
+        updateNavBadgeColors();
+    }
+
+    document.querySelectorAll('input.ct-num:not([readonly])').forEach(function(inp) {
+        inp.addEventListener('input', function() {
+            isDirty = true;
+            var db = document.getElementById('dirtyBadge');
+            if (db) db.style.display = '';
+            refreshCounters();
+            // Recalc formula cols in same row
+            var row = inp.closest('tr');
+            if (row) refreshCalcCols(row);
+        });
+    });
+
+    window.addEventListener('beforeunload', function(e) {
+        if (isDirty) { e.preventDefault(); e.returnValue = ''; }
+    });
+    document.querySelectorAll('#frmNhap button[type=submit]').forEach(function(btn) {
+        btn.addEventListener('click', function() { isDirty = false; });
+    });
+
+    // ── Init ─────────────────────────────────────────────────────
+    // Prime calc cols from existing values
+    document.querySelectorAll('tr').forEach(function(row) {
+        refreshCalcCols(row);
+    });
+    refreshCounters();
+})();
+</script>
+}

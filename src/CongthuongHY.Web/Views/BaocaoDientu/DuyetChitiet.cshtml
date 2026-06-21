@@ -1,0 +1,220 @@
+@model CongthuongHY.Web.Models.NhapBaocaoViewModel
+@{
+    ViewData["Title"] = "Chi tiết báo cáo";
+    var (tsCls, tsLbl) = Model.TrangThai switch {
+        "DaGui"        => ("primary",   "Đã gửi"),
+        "TiepNhan"     => ("info",      "Tiếp nhận"),
+        "KiemTra"      => ("warning",   "Kiểm tra"),
+        "ChoDuyet"     => ("warning",   "Chờ duyệt"),
+        "DaDuyet"      => ("success",   "Đã duyệt"),
+        "YeuCauLaiLai" => ("danger",    "Trả lại"),
+        _              => ("secondary", Model.TrangThai)
+    };
+
+    // Các nút hành động theo trạng thái + quyền
+    bool coTheTiepNhan  = Model.TrangThai == "DaGui"    && (User.IsInRole("ChuyenVien") || User.IsInRole("Admin"));
+    bool coTheKiemTra   = Model.TrangThai == "TiepNhan" && (User.IsInRole("ChuyenVien") || User.IsInRole("Admin"));
+    bool coTheTrinhDuyet= Model.TrangThai == "KiemTra"  && (User.IsInRole("LanhDaoPhong") || User.IsInRole("Admin"));
+    bool coThePheDuyet  = Model.TrangThai == "ChoDuyet" && (User.IsInRole("GiamDoc") || User.IsInRole("PhoGiamDoc") || User.IsInRole("Admin"));
+    bool coTheTraLai    = Model.TrangThai is "KiemTra" or "ChoDuyet"
+                       && (User.IsInRole("ChuyenVien") || User.IsInRole("LanhDaoPhong")
+                           || User.IsInRole("GiamDoc") || User.IsInRole("PhoGiamDoc") || User.IsInRole("Admin"));
+    bool coHanhDong = coTheTiepNhan || coTheKiemTra || coTheTrinhDuyet || coThePheDuyet || coTheTraLai;
+}
+
+<div class="d-flex align-items-center mb-3">
+    <a asp-action="DanhSachDuyet" class="btn btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i></a>
+    <a asp-action="LichSuSolieu" asp-route-id="@Model.IdBaocao"
+       class="btn btn-outline-secondary me-2" title="Lịch sử thay đổi">
+        <i class="bi bi-clock-history"></i>
+    </a>
+    <a asp-action="InBaocao" asp-route-id="@Model.IdBaocao"
+       class="btn btn-outline-dark me-2" target="_blank" title="In / xuất báo cáo">
+        <i class="bi bi-printer me-1"></i>In
+    </a>
+    <div class="flex-grow-1">
+        <h4 class="mb-0">
+            Chi tiết báo cáo
+            <span class="text-primary fs-6 ms-2">@Model.TenKy</span>
+        </h4>
+        <small class="text-muted">
+            <i class="bi bi-building me-1"></i>@Model.TenDonvi
+            &nbsp;|&nbsp; Người gửi: @(ViewBag.TenNguoiGui ?? "—")
+            &nbsp;|&nbsp; Lần gửi: @Model.LanGui
+        </small>
+    </div>
+    <span class="badge bg-@tsCls fs-6 ms-2">@tsLbl</span>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show py-2">
+        <i class="bi bi-check-circle me-1"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(Model.LyDoTraLai))
+{
+    <div class="alert alert-warning py-2 mb-3">
+        <i class="bi bi-arrow-return-left me-1"></i>
+        <strong>Lý do trả lại trước đó:</strong> @Model.LyDoTraLai
+    </div>
+}
+
+@* Nội dung số liệu (read-only) *@
+@foreach (var linhvuc in Model.LinhvucGroups)
+{
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-primary text-white py-2">
+            <i class="bi bi-folder2-open me-2"></i>
+            <strong>@linhvuc.MaLinhVuc – @linhvuc.TenLinhVuc</strong>
+        </div>
+        <div class="card-body p-0">
+            @foreach (var nhom in linhvuc.Nhoms)
+            {
+                <div class="border-bottom">
+                    <div class="px-3 py-2 bg-light">
+                        <small class="fw-semibold text-secondary">
+                            <i class="bi bi-collection me-1"></i>@nhom.MaNhom – @nhom.TenNhom
+                        </small>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width:110px">Mã CT</th>
+                                    <th>Tên chỉ tiêu</th>
+                                    <th style="width:90px">Đơn vị</th>
+                                    @foreach (var col in nhom.CotConfigs.Where(c => !c.IsCalculated))
+                                    {
+                                        <th class="text-end small" style="min-width:100px">@col.TenCot</th>
+                                    }
+                                    @foreach (var col in nhom.CotConfigs.Where(c => c.IsCalculated))
+                                    {
+                                        <th class="text-end small text-muted" style="min-width:80px">@col.TenCot</th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var ct in nhom.Chitieus)
+                                {
+                                    bool coDuLieu = ct.SolieuCots.Any(kv => kv.Value.HasValue);
+                                    <tr class="@(coDuLieu ? "" : "text-muted")">
+                                        <td class="font-monospace small">@ct.MaChitieu</td>
+                                        <td class="small">@ct.TenChitieu</td>
+                                        <td class="small">@ct.DonViTinh</td>
+                                        @foreach (var col in nhom.CotConfigs.Where(c => !c.IsCalculated))
+                                        {
+                                            ct.SolieuCots.TryGetValue(col.MaCot, out var v);
+                                            <td class="text-end small">@(v.HasValue ? v.Value.ToString("G") : "—")</td>
+                                        }
+                                        @foreach (var col in nhom.CotConfigs.Where(c => c.IsCalculated))
+                                        {
+                                            <td class="text-end small text-muted" data-formula="@col.Formula">—</td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@* Panel hành động duyệt *@
+@if (coHanhDong)
+{
+    <div class="card shadow border-primary sticky-bottom">
+        <div class="card-header bg-primary text-white py-2 fw-semibold">
+            <i class="bi bi-clipboard2-check me-1"></i>Hành động duyệt
+        </div>
+        <div class="card-body">
+            <div class="row g-3 align-items-start">
+                @* Các nút hành động không cần lý do *@
+                <div class="col-auto d-flex gap-2 align-items-center flex-wrap">
+                    @if (coTheTiepNhan)
+                    {
+                        <form asp-action="ChuyenTrangThai" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.IdBaocao" />
+                            <input type="hidden" name="trangThaiMoi" value="TiepNhan" />
+                            <button class="btn btn-info">
+                                <i class="bi bi-inbox me-1"></i>Tiếp nhận
+                            </button>
+                        </form>
+                    }
+                    @if (coTheKiemTra)
+                    {
+                        <form asp-action="ChuyenTrangThai" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.IdBaocao" />
+                            <input type="hidden" name="trangThaiMoi" value="KiemTra" />
+                            <button class="btn btn-warning">
+                                <i class="bi bi-search me-1"></i>Đã kiểm tra
+                            </button>
+                        </form>
+                    }
+                    @if (coTheTrinhDuyet)
+                    {
+                        <form asp-action="ChuyenTrangThai" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.IdBaocao" />
+                            <input type="hidden" name="trangThaiMoi" value="ChoDuyet" />
+                            <button class="btn btn-primary">
+                                <i class="bi bi-send me-1"></i>Trình duyệt Giám đốc
+                            </button>
+                        </form>
+                    }
+                    @if (coThePheDuyet)
+                    {
+                        <form asp-action="ChuyenTrangThai" method="post" class="d-inline"
+                              onsubmit="return confirm('Xác nhận phê duyệt báo cáo này?')">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.IdBaocao" />
+                            <input type="hidden" name="trangThaiMoi" value="DaDuyet" />
+                            <button class="btn btn-success">
+                                <i class="bi bi-check-circle me-1"></i>Phê duyệt
+                            </button>
+                        </form>
+                    }
+                </div>
+
+                @* Form trả lại có lý do *@
+                @if (coTheTraLai)
+                {
+                    <div class="col-lg-6">
+                        <form asp-action="ChuyenTrangThai" method="post" id="formTraLai"
+                              onsubmit="return xacNhanTraLai()">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.IdBaocao" />
+                            <input type="hidden" name="trangThaiMoi" value="YeuCauLaiLai" />
+                            <div class="input-group">
+                                <input type="text" name="lyDo" id="lyDoInput"
+                                       class="form-control" placeholder="Lý do trả lại (bắt buộc)" />
+                                <button class="btn btn-danger" type="submit">
+                                    <i class="bi bi-arrow-return-left me-1"></i>Trả lại
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        function xacNhanTraLai() {
+            const lyDo = document.getElementById('lyDoInput').value.trim();
+            if (!lyDo) {
+                alert('Vui lòng nhập lý do trả lại.');
+                return false;
+            }
+            return confirm(`Trả lại báo cáo với lý do: "${lyDo}"?`);
+        }
+    </script>
+}

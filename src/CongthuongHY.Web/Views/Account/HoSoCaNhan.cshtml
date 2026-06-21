@@ -1,0 +1,146 @@
+@model CongthuongHY.Web.Models.ProfileViewModel
+@{
+    ViewData["Title"] = "Hồ sơ cá nhân";
+}
+
+<div class="row g-3">
+
+    @* ── Cột trái: thông tin tĩnh ── *@
+    <div class="col-md-4">
+        <div class="card shadow-sm mb-3">
+            <div class="card-body text-center py-4">
+                <div class="rounded-circle bg-primary d-inline-flex align-items-center justify-content-center mb-3"
+                     style="width:80px;height:80px;font-size:2rem;color:#fff">
+                    @Model.HoTen.FirstOrDefault()
+                </div>
+                <h5 class="mb-1 fw-bold">@Model.HoTen</h5>
+                <p class="text-muted small mb-2">@@@Model.TenDangNhap</p>
+                <div class="d-flex flex-wrap justify-content-center gap-1 mb-3">
+                    @foreach (var r in Model.VaiTros)
+                    {
+                        <span class="badge bg-primary">@r</span>
+                    }
+                </div>
+                @{
+                    var statusClass = Model.TrangThai == "HoatDong" ? "bg-success" : "bg-secondary";
+                }
+                <span class="badge @statusClass">@Model.TrangThai</span>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-3">
+            <div class="card-header py-2 fw-semibold small">
+                <i class="bi bi-info-circle me-1"></i>Thông tin tài khoản
+            </div>
+            <ul class="list-group list-group-flush small">
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">Đơn vị</span>
+                    <span class="fw-semibold text-end">@Model.TenDonvi</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">Ngày tạo</span>
+                    <span>@Model.NgayTao.ToString("dd/MM/yyyy")</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">Đăng nhập cuối</span>
+                    <span>@(Model.NgayDangNhapCuoi?.ToString("dd/MM/yyyy HH:mm") ?? "—")</span>
+                </li>
+            </ul>
+        </div>
+
+        <a asp-action="DoiMatKhau" class="btn btn-outline-warning btn-sm w-100">
+            <i class="bi bi-key me-1"></i>Đổi mật khẩu
+        </a>
+    </div>
+
+    @* ── Cột phải: form chỉnh sửa + nhật ký ── *@
+    <div class="col-md-8">
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show py-2" role="alert">
+                <i class="bi bi-check-circle me-1"></i>@TempData["Success"]
+                <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        <div class="card shadow-sm mb-3">
+            <div class="card-header py-2 fw-semibold small">
+                <i class="bi bi-pencil-square me-1"></i>Cập nhật thông tin
+            </div>
+            <div class="card-body">
+                <form asp-action="HoSoCaNhan" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Họ và tên <span class="text-danger">*</span></label>
+                        <input asp-for="HoTen" class="form-control form-control-sm" />
+                        <span asp-validation-for="HoTen" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Email</label>
+                        <input asp-for="Email" type="email" class="form-control form-control-sm" placeholder="vd: abc@conghuong.gov.vn" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Số điện thoại</label>
+                        <input asp-for="SoDienThoai" class="form-control form-control-sm" placeholder="vd: 0912345678" />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Tên đăng nhập</label>
+                        <input value="@Model.TenDangNhap" class="form-control form-control-sm" disabled />
+                        <small class="text-muted">Không thể thay đổi tên đăng nhập.</small>
+                    </div>
+
+                    <div class="text-end mt-3">
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            <i class="bi bi-floppy me-1"></i>Lưu thay đổi
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        @* Nhật ký hoạt động gần đây *@
+        <div class="card shadow-sm">
+            <div class="card-header py-2 fw-semibold small">
+                <i class="bi bi-clock-history me-1"></i>Hoạt động gần đây (10 mục)
+            </div>
+            @if (!Model.HoatDongGanDay.Any())
+            {
+                <div class="card-body text-muted small py-2">Chưa có hoạt động nào.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Thời gian</th>
+                                <th>Hành động</th>
+                                <th>Đối tượng</th>
+                                <th>IP</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var nk in Model.HoatDongGanDay)
+                            {
+                                <tr>
+                                    <td class="small text-muted">@nk.ThoiGian.ToString("dd/MM HH:mm")</td>
+                                    <td class="small"><span class="badge bg-secondary">@nk.HanhDong</span></td>
+                                    <td class="small">@nk.TenBang @(nk.IdBanGhi.HasValue ? $"#{nk.IdBanGhi}" : "")</td>
+                                    <td class="small text-muted">@(nk.DiaChiIp ?? "—")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

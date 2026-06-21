@@ -1,0 +1,28 @@
+@model CongthuongHY.Web.Models.HosoViphamFormViewModel
+@{
+    ViewData["Title"] = "Sửa hồ sơ vi phạm";
+}
+
+<div class="d-flex align-items-center mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i></a>
+    <h4 class="mb-0"><i class="bi bi-pencil me-2"></i>Sửa hồ sơ vi phạm</h4>
+</div>
+
+<div class="card shadow-sm" style="max-width:760px">
+    <div class="card-body">
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+            @Html.AntiForgeryToken()
+            @await Html.PartialAsync("_Form", Model)
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-floppy me-1"></i>Cập nhật
+                </button>
+                <a asp-action="ChiTiet" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Hủy</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

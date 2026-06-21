@@ -1,0 +1,84 @@
+@{
+    ViewData["Title"] = "Phân quyền lĩnh vực";
+    var allLinhVucs = (IEnumerable<CongthuongHY.Core.Entities.LinhvucThongke>)ViewBag.AllLinhVucs;
+    var assignedIds = (HashSet<int>)ViewBag.AssignedIds;
+    int userId = (int)ViewBag.UserId;
+    string hoTen = (string)ViewBag.HoTen;
+}
+
+<div class="container-fluid">
+    <div class="row mb-3">
+        <div class="col">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">Tài khoản</a></li>
+                    <li class="breadcrumb-item active">Phân quyền lĩnh vực — @hoTen</li>
+                </ol>
+            </nav>
+            <h4>Phân quyền lĩnh vực cho chuyên viên: <strong>@hoTen</strong></h4>
+            <p class="text-muted mb-1">
+                Khi chuyên viên được gán lĩnh vực, họ chỉ thấy báo cáo thuộc lĩnh vực đó.
+                Nếu không gán lĩnh vực nào, chuyên viên thấy tất cả báo cáo.
+            </p>
+        </div>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <form asp-action="PhanQuyenLinhVuc" asp-route-id="@userId" method="post">
+        @Html.AntiForgeryToken()
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-shield-check me-1"></i>Danh sách lĩnh vực thống kê</span>
+                <div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary me-1" onclick="checkAll(true)">Chọn tất cả</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="checkAll(false)">Bỏ chọn</button>
+                </div>
+            </div>
+            <div class="card-body">
+                @if (!allLinhVucs.Any())
+                {
+                    <div class="text-muted">Chưa có lĩnh vực nào trong hệ thống.</div>
+                }
+                else
+                {
+                    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+                        @foreach (var lv in allLinhVucs.OrderBy(l => l.ThuTu).ThenBy(l => l.TenLinhVuc))
+                        {
+                            <div class="col">
+                                <div class="form-check card border p-3 h-100 @(assignedIds.Contains(lv.Id) ? "border-primary bg-primary bg-opacity-10" : "")">
+                                    <input class="form-check-input lv-check" type="checkbox"
+                                           name="idLinhVucs" value="@lv.Id"
+                                           id="lv_@lv.Id"
+                                           @(assignedIds.Contains(lv.Id) ? "checked" : "") />
+                                    <label class="form-check-label fw-semibold" for="lv_@lv.Id">
+                                        @lv.TenLinhVuc
+                                    </label>
+                                    @if (!string.IsNullOrEmpty(lv.MaLinhVuc))
+                                    {
+                                        <small class="text-muted">Mã: @lv.MaLinhVuc</small>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+            <div class="card-footer d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save me-1"></i>Lưu phân quyền
+                </button>
+                <a asp-action="Index" class="btn btn-secondary">Hủy</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+function checkAll(state) {
+    document.querySelectorAll('.lv-check').forEach(cb => cb.checked = state);
+}
+</script>

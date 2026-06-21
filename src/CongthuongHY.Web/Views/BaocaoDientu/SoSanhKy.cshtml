@@ -1,0 +1,265 @@
+@model CongthuongHY.Web.Models.SoSanhViewModel
+@using CongthuongHY.Web.Models
+@{
+    ViewData["Title"] = "So sánh kỳ báo cáo";
+    bool coData = Model.LinhvucGroups.Any();
+}
+
+<style>
+    .cot-header-group { border-bottom: 2px solid #93c5fd; }
+    .td-cu   { background:#eff6ff; color:#1e40af; text-align:right; }
+    .td-moi  { background:#f0fdf4; color:#166534; text-align:right; font-weight:600; }
+    .td-delta-pos { background:#dcfce7; color:#15803d; text-align:right; font-weight:600; }
+    .td-delta-neg { background:#fee2e2; color:#b91c1c; text-align:right; font-weight:600; }
+    .td-delta-neu { background:#f9fafb; color:#6b7280; text-align:right; }
+    .td-pct-pos { color:#16a34a; font-size:.78rem; text-align:right; }
+    .td-pct-neg { color:#dc2626; font-size:.78rem; text-align:right; }
+    .td-pct-neu { color:#9ca3af; font-size:.78rem; text-align:right; }
+    .kycol-header { font-size:.7rem; font-weight:600; text-transform:uppercase; letter-spacing:.03em; }
+</style>
+
+<div class="d-flex align-items-center mb-3 gap-2 flex-wrap">
+    <a asp-action="TongHop" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left"></i>
+    </a>
+    <div class="flex-grow-1">
+        <h4 class="mb-0"><i class="bi bi-bar-chart-line me-2 text-primary"></i>So sánh kỳ báo cáo</h4>
+        <small class="text-muted">Đối chiếu số liệu giữa hai kỳ báo cáo</small>
+    </div>
+    @if (coData)
+    {
+        <a asp-action="XuatExcelSoSanh"
+           asp-route-idKyMoi="@Model.KyMoi.Id"
+           asp-route-idKyCu="@Model.KyCu.Id"
+           asp-route-trangThai="@Model.TrangThaiFilter"
+           class="btn btn-success btn-sm">
+            <i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel
+        </a>
+    }
+</div>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger py-2">@TempData["Error"]</div>
+}
+
+@* Bộ lọc *@
+<div class="card shadow-sm mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small mb-1 fw-semibold text-primary">Kỳ mới (so sánh đến)</label>
+                <select name="idKyMoi" class="form-select form-select-sm">
+                    @foreach (var ky in Model.AllKy)
+                    {
+                        <option value="@ky.Id" selected="@(ky.Id == Model.KyMoi.Id)">@ky.TenKy</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1 fw-semibold text-secondary">Kỳ cũ (so sánh từ)</label>
+                <select name="idKyCu" class="form-select form-select-sm">
+                    @foreach (var ky in Model.AllKy)
+                    {
+                        <option value="@ky.Id" selected="@(ky.Id == Model.KyCu.Id)">@ky.TenKy</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Trạng thái</label>
+                <select name="trangThai" class="form-select form-select-sm">
+                    <option value="DaDuyet" selected="@(Model.TrangThaiFilter=="DaDuyet")">Đã duyệt</option>
+                    <option value="TatCa"   selected="@(Model.TrangThaiFilter=="TatCa")">Tất cả đã gửi</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="bi bi-search me-1"></i>So sánh
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (!coData)
+{
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle me-1"></i>
+        Chưa có dữ liệu số liệu (cột) cho một trong hai kỳ đã chọn.
+        Hãy chọn kỳ khác hoặc thay đổi bộ lọc trạng thái.
+    </div>
+}
+else
+{
+    @* Top thay đổi *@
+    @if (Model.TopThayDoi.Any())
+    {
+        <div class="card shadow-sm mb-3 border-0">
+            <div class="card-header py-2 fw-semibold small">
+                <i class="bi bi-lightning-charge me-1 text-warning"></i>Top thay đổi lớn nhất
+            </div>
+            <div class="card-body p-2">
+                <div class="row g-2">
+                    @foreach (var item in Model.TopThayDoi.Take(6))
+                    {
+                        bool tang = item.PhanTram > 0;
+                        bool giam = item.PhanTram < 0;
+                        <div class="col-md-4 col-lg-2">
+                            <div class="border rounded p-2 h-100 @(tang ? "border-success bg-success bg-opacity-10" : giam ? "border-danger bg-danger bg-opacity-10" : "border-secondary")">
+                                <div style="font-size:.7rem" class="text-muted text-truncate" title="@item.TenChitieu">@item.TenChitieu</div>
+                                <div style="font-size:.68rem" class="text-muted">@item.TenCot</div>
+                                <div class="fw-bold @(tang ? "text-success" : giam ? "text-danger" : "text-secondary")">
+                                    @(item.PhanTram > 0 ? "+" : "")@item.PhanTram.ToString("0.0")%
+                                </div>
+                                <div style="font-size:.68rem">
+                                    @(item.Delta > 0 ? "+" : "")@item.Delta.ToString("G")
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @* Chart.js *@
+        <div class="card shadow-sm mb-3 border-0">
+            <div class="card-header py-2 fw-semibold small">
+                <i class="bi bi-bar-chart me-1 text-primary"></i>Biểu đồ % thay đổi (Top 10)
+            </div>
+            <div class="card-body">
+                <canvas id="chartSoSanh" height="90"></canvas>
+            </div>
+        </div>
+    }
+
+    @* Bảng so sánh chi tiết *@
+    @foreach (var linhvuc in Model.LinhvucGroups)
+    {
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-primary text-white py-2">
+                <i class="bi bi-folder2-open me-2"></i>
+                <strong>@linhvuc.MaLinhVuc – @linhvuc.TenLinhVuc</strong>
+            </div>
+            <div class="card-body p-0">
+                @foreach (var nhom in linhvuc.Nhoms)
+                {
+                    <div class="border-bottom">
+                        <div class="px-3 py-2 bg-light d-flex align-items-center">
+                            <small class="fw-semibold text-secondary flex-grow-1">
+                                <i class="bi bi-collection me-1"></i>@nhom.MaNhom – @nhom.TenNhom
+                            </small>
+                            <small class="text-muted">@nhom.InputCols.Count cột</small>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover mb-0" style="min-width:600px">
+                                <thead class="table-light">
+                                    @* Dòng 1: nhóm cột *@
+                                    <tr>
+                                        <th rowspan="2" style="width:90px">Mã CT</th>
+                                        <th rowspan="2">Tên chỉ tiêu</th>
+                                        <th rowspan="2" style="width:70px">ĐVT</th>
+                                        @foreach (var col in nhom.InputCols)
+                                        {
+                                            <th colspan="4" class="text-center small cot-header-group">
+                                                @col.TenCot
+                                            </th>
+                                        }
+                                    </tr>
+                                    @* Dòng 2: sub-header *@
+                                    <tr>
+                                        @foreach (var col in nhom.InputCols)
+                                        {
+                                            <th class="kycol-header td-cu"    style="min-width:90px">@Model.KyCu.TenKy</th>
+                                            <th class="kycol-header td-moi"   style="min-width:90px">@Model.KyMoi.TenKy</th>
+                                            <th class="kycol-header" style="min-width:80px;text-align:right">Chênh lệch</th>
+                                            <th class="kycol-header" style="min-width:60px;text-align:right">%</th>
+                                        }
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var ct in nhom.Chitieus)
+                                    {
+                                        <tr>
+                                            <td class="font-monospace small text-muted">@ct.MaChitieu</td>
+                                            <td class="small">@ct.TenChitieu</td>
+                                            <td class="small text-muted">@ct.DonViTinh</td>
+                                            @foreach (var col in nhom.InputCols)
+                                            {
+                                                ct.CotValues.TryGetValue(col.MaCot, out var v);
+                                                var delta   = v?.Delta;
+                                                var pct     = v?.PhanTram;
+                                                string dCls = delta.HasValue ? (delta > 0 ? "td-delta-pos" : delta < 0 ? "td-delta-neg" : "td-delta-neu") : "td-delta-neu";
+                                                string pCls = pct.HasValue   ? (pct   > 0 ? "td-pct-pos"  : pct   < 0 ? "td-pct-neg"   : "td-pct-neu")  : "td-pct-neu";
+                                                <td class="td-cu small">@(v?.KyCu.HasValue == true  ? v.KyCu!.Value.ToString("G")  : "—")</td>
+                                                <td class="td-moi small">@(v?.KyMoi.HasValue == true ? v.KyMoi!.Value.ToString("G") : "—")</td>
+                                                <td class="small @dCls">
+                                                    @if (delta.HasValue)
+                                                    {
+                                                        @((delta > 0 ? "+" : "") + delta.Value.ToString("G"))
+                                                    }
+                                                    else { <text>—</text> }
+                                                </td>
+                                                <td class="small @pCls">
+                                                    @if (pct.HasValue)
+                                                    {
+                                                        @((pct > 0 ? "+" : "") + pct.Value.ToString("0.0") + "%")
+                                                    }
+                                                    else { <text>—</text> }
+                                                </td>
+                                            }
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+}
+
+@section Scripts {
+@if (coData && Model.TopThayDoi.Any())
+{
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+    <script>
+        const labels  = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopThayDoi.Select(x => x.TenChitieu + " (" + x.TenCot + ")")));
+        const values  = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopThayDoi.Select(x => Math.Round(x.PhanTram, 1))));
+        const colors  = values.map(v => v >= 0 ? 'rgba(22,163,74,0.75)' : 'rgba(220,38,38,0.75)');
+        const borders = values.map(v => v >= 0 ? 'rgb(22,163,74)' : 'rgb(220,38,38)');
+
+        new Chart(document.getElementById('chartSoSanh'), {
+            type: 'bar',
+            data: {
+                labels,
+                datasets: [{
+                    label: '% thay đổi',
+                    data: values,
+                    backgroundColor: colors,
+                    borderColor: borders,
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => (ctx.raw >= 0 ? '+' : '') + ctx.raw.toFixed(1) + '%'
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { callback: v => (v >= 0 ? '+' : '') + v + '%' },
+                        grid: { color: '#e5e7eb' }
+                    }
+                }
+            }
+        });
+    </script>
+}
+}

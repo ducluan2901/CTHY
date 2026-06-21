@@ -1,0 +1,50 @@
+@model CongthuongHY.Web.Models.LinhvucFormViewModel
+@{
+    ViewData["Title"] = "Thêm lĩnh vực thống kê";
+}
+
+<div class="d-flex align-items-center mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i></a>
+    <h4 class="mb-0"><i class="bi bi-tags me-2"></i>Thêm lĩnh vực thống kê</h4>
+</div>
+
+<div class="card shadow-sm" style="max-width:560px">
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+            <div class="mb-3">
+                <label asp-for="MaLinhVuc" class="form-label fw-semibold"></label>
+                <input asp-for="MaLinhVuc" class="form-control text-uppercase"
+                       placeholder="Ví dụ: CN, TM, XNK" maxlength="50" />
+                <span asp-validation-for="MaLinhVuc" class="text-danger small"></span>
+                <div class="form-text">Mã viết hoa, không dấu, không trùng.</div>
+            </div>
+            <div class="mb-3">
+                <label asp-for="TenLinhVuc" class="form-label fw-semibold"></label>
+                <input asp-for="TenLinhVuc" class="form-control"
+                       placeholder="Ví dụ: Công nghiệp" maxlength="200" />
+                <span asp-validation-for="TenLinhVuc" class="text-danger small"></span>
+            </div>
+            <div class="mb-4">
+                <label asp-for="ThuTu" class="form-label fw-semibold"></label>
+                <input asp-for="ThuTu" type="number" class="form-control" style="width:120px" min="0" max="9999" />
+                <div class="form-text">Số nhỏ hơn hiển thị trước.</div>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-floppy me-1"></i>Lưu
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        document.querySelector('[name="MaLinhVuc"]')?.addEventListener('input', function() {
+            this.value = this.value.toUpperCase().replace(/\s/g, '');
+        });
+    </script>
+}

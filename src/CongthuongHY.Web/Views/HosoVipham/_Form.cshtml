@@ -1,0 +1,61 @@
+@model CongthuongHY.Web.Models.HosoViphamFormViewModel
+
+<div class="mb-3">
+    <label asp-for="LoaiVipham" class="form-label fw-semibold"></label>
+    <select asp-for="LoaiVipham" class="form-select">
+        <option value="HangHoa">Hàng hóa</option>
+        <option value="ATTP">An toàn thực phẩm (ATTP)</option>
+    </select>
+    <span asp-validation-for="LoaiVipham" class="text-danger small"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="TenDonViViPham" class="form-label fw-semibold"></label>
+    <input asp-for="TenDonViViPham" class="form-control"
+           placeholder="Tên công ty, cá nhân vi phạm" maxlength="500" />
+    <span asp-validation-for="TenDonViViPham" class="text-danger small"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="DiaChi" class="form-label fw-semibold"></label>
+    <input asp-for="DiaChi" class="form-control"
+           placeholder="Địa chỉ kinh doanh" maxlength="1000" />
+</div>
+
+<div class="mb-3">
+    <label asp-for="NoiDungVipham" class="form-label fw-semibold"></label>
+    <textarea asp-for="NoiDungVipham" class="form-control" rows="4"
+              placeholder="Mô tả hành vi vi phạm..."></textarea>
+    <span asp-validation-for="NoiDungVipham" class="text-danger small"></span>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <label asp-for="NgayKiemTra" class="form-label fw-semibold"></label>
+        <input asp-for="NgayKiemTra" type="date" class="form-control" />
+        <span asp-validation-for="NgayKiemTra" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="SoTienPhat" class="form-label fw-semibold"></label>
+        <div class="input-group">
+            <input asp-for="SoTienPhat" type="number" class="form-control"
+                   placeholder="0" min="0" step="1000" />
+            <span class="input-group-text">đ</span>
+        </div>
+        <span asp-validation-for="SoTienPhat" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="TrangThai" class="form-label fw-semibold"></label>
+        <select asp-for="TrangThai" class="form-select">
+            <option value="DangXuLy">Đang xử lý</option>
+            <option value="DaXuLy">Đã xử lý xong</option>
+            <option value="DinhChi">Đình chỉ hoạt động</option>
+        </select>
+    </div>
+</div>
+
+<div class="mb-4">
+    <label asp-for="HinhThucXuLy" class="form-label fw-semibold"></label>
+    <input asp-for="HinhThucXuLy" class="form-control"
+           placeholder="Ví dụ: Phạt tiền, tịch thu hàng, đình chỉ..." maxlength="500" />
+</div>

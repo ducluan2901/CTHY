@@ -1,0 +1,119 @@
+@model CongthuongHY.Web.Models.NhomchtieuFormViewModel
+@{
+    ViewData["Title"] = "Sửa nhóm chỉ tiêu";
+    int soChitieu = ViewBag.SoChitieu ?? 0;
+    bool isSystem = ViewBag.IsSystemRecord == true;
+}
+
+<div class="d-flex align-items-center mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i></a>
+    <h4 class="mb-0">Sửa nhóm – <span class="text-primary">@Model.MaNhom</span></h4>
+</div>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+
+                    @if (isSystem)
+                    {
+                        <div class="alert alert-info py-2 mb-3">
+                            <i class="bi bi-shield-check me-2"></i>
+                            Nhóm chuẩn theo <strong>TT34/2022/TT-BCT</strong>. Mã nhóm không thể thay đổi.
+                        </div>
+                    }
+
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert alert-danger py-2 mb-3">
+                            @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                            {
+                                <div><i class="bi bi-exclamation-triangle me-1"></i>@err.ErrorMessage</div>
+                            }
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label asp-for="IdLinhVuc" class="form-label fw-semibold"></label>
+                        <select asp-for="IdLinhVuc" asp-items="ViewBag.LinhvucList" class="form-select">
+                            <option value="">-- Chọn lĩnh vực --</option>
+                        </select>
+                        <span asp-validation-for="IdLinhVuc" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="MaNhom" class="form-label fw-semibold"></label>
+                        @if (isSystem)
+                        {
+                            <input asp-for="MaNhom" class="form-control font-monospace bg-light" readonly />
+                        }
+                        else
+                        {
+                            <input asp-for="MaNhom" class="form-control font-monospace text-uppercase" />
+                        }
+                        <span asp-validation-for="MaNhom" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="TenNhom" class="form-label fw-semibold"></label>
+                        <input asp-for="TenNhom" class="form-control" />
+                        <span asp-validation-for="TenNhom" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="ThuTu" class="form-label fw-semibold"></label>
+                        <input asp-for="ThuTu" class="form-control" type="number" min="0" style="width:120px" />
+                    </div>
+                    <div class="form-check form-switch mb-4">
+                        <input class="form-check-input" type="checkbox" asp-for="IsActive" />
+                        <label class="form-check-label" asp-for="IsActive">
+                            Đang sử dụng
+                            @if (soChitieu > 0 && !Model.IsActive)
+                            {
+                                <span class="text-warning small ms-1">
+                                    (Còn @soChitieu chỉ tiêu đang dùng)
+                                </span>
+                            }
+                        </label>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save me-1"></i>Cập nhật
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    @if (soChitieu > 0)
+    {
+        <div class="col-lg-5">
+            <div class="card border-warning border">
+                <div class="card-body small">
+                    <h6 class="fw-semibold text-warning">
+                        <i class="bi bi-exclamation-triangle me-1"></i>Nhóm đang có chỉ tiêu
+                    </h6>
+                    <p class="mb-2">Nhóm này đang có <strong>@soChitieu chỉ tiêu</strong> đang hoạt động.</p>
+                    <a asp-controller="DanhmucChitieu" asp-action="Index"
+                       asp-route-idNhomChitieu="@Model.Id"
+                       class="btn btn-outline-warning btn-sm">
+                        <i class="bi bi-list-check me-1"></i>Xem danh sách chỉ tiêu
+                    </a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelector('[name="MaNhom"]').addEventListener('input', function() {
+            var pos = this.selectionStart;
+            this.value = this.value.toUpperCase();
+            this.setSelectionRange(pos, pos);
+        });
+    </script>
+}

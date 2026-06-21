@@ -1,0 +1,186 @@
+@model List<CongthuongHY.Core.Entities.BackupLog>
+@{
+    ViewData["Title"] = "Quản lý sao lưu dữ liệu";
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h4 class="mb-0"><i class="bi bi-database-fill-gear me-2"></i>Sao lưu dữ liệu</h4>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show py-2">
+        <i class="bi bi-check-circle me-1"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show py-2">
+        <i class="bi bi-exclamation-triangle me-1"></i>@TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@* Bảng điều khiển backup *@
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-dark text-white py-2 fw-semibold">
+        <i class="bi bi-play-circle me-1"></i>Thực hiện sao lưu
+    </div>
+    <div class="card-body">
+        <form asp-action="ChayBackup" method="post" id="formBackup"
+              onsubmit="return xacNhanBackup()">
+            @Html.AntiForgeryToken()
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Loại backup</label>
+                    <select name="loaiBackup" class="form-select" id="selLoai">
+                        <option value="Full">Full – Toàn bộ dữ liệu</option>
+                        <option value="Differential">Differential – Thay đổi từ Full cuối</option>
+                        <option value="Incremental">Incremental – Backup transaction log</option>
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label fw-semibold">Ghi chú</label>
+                    <input type="text" name="ghiChu" class="form-control"
+                           placeholder="Mô tả ngắn gọn (không bắt buộc)" maxlength="200" />
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-danger w-100" type="submit" id="btnBackup">
+                        <i class="bi bi-database-fill-check me-1"></i>Chạy Backup
+                    </button>
+                </div>
+            </div>
+            <div class="mt-2">
+                <small class="text-muted">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Quá trình backup có thể mất vài phút tùy kích thước database. Không đóng trang trong khi đang chạy.
+                </small>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* Lịch sử backup *@
+<div class="card shadow-sm">
+    <div class="card-header py-2 fw-semibold d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-clock-history me-1"></i>Lịch sử sao lưu (100 bản gần nhất)</span>
+        <span class="badge bg-secondary">@Model.Count bản ghi</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th style="width:60px">#</th>
+                    <th style="width:130px">Loại</th>
+                    <th style="width:155px">Bắt đầu</th>
+                    <th style="width:155px">Kết thúc</th>
+                    <th style="width:110px" class="text-center">Kết quả</th>
+                    <th style="width:110px" class="text-end">Kích thước</th>
+                    <th>File / Ghi chú</th>
+                    <th style="width:130px" class="text-center">Hành động</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">
+                        Chưa có lịch sử sao lưu nào.
+                    </td></tr>
+                }
+                @foreach (var item in Model)
+                {
+                    var (kqCls, kqIco, kqLbl) = item.KetQua switch {
+                        "ThanhCong"  => ("success", "bi-check-circle-fill", "Thành công"),
+                        "ThatBai"    => ("danger",  "bi-x-circle-fill",    "Thất bại"),
+                        _            => ("warning", "bi-hourglass-split",  "Đang chạy")
+                    };
+                    var loaiCls = item.LoaiBackup switch {
+                        "Differential" => "bg-warning text-dark",
+                        "Incremental"  => "bg-info text-dark",
+                        _              => "bg-primary"
+                    };
+                    var duration = item.ThoiGianKetThuc.HasValue
+                        ? (item.ThoiGianKetThuc.Value - item.ThoiGianBatDau).TotalSeconds
+                        : (double?)null;
+
+                    <tr>
+                        <td class="text-muted small">#@item.Id</td>
+                        <td><span class="badge @loaiCls">@item.LoaiBackup</span></td>
+                        <td class="small">@item.ThoiGianBatDau.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                        <td class="small">@(item.ThoiGianKetThuc?.ToString("dd/MM/yyyy HH:mm:ss") ?? "—")</td>
+                        <td class="text-center">
+                            <span class="text-@kqCls">
+                                <i class="bi @kqIco me-1"></i>@kqLbl
+                            </span>
+                            @if (duration.HasValue)
+                            {
+                                <br /><small class="text-muted">@duration.Value.ToString("N0") giây</small>
+                            }
+                        </td>
+                        <td class="text-end small">
+                            @(item.KichThuocBytes.HasValue ? FormatBytes(item.KichThuocBytes.Value) : "—")
+                        </td>
+                        <td class="small">
+                            @if (!string.IsNullOrEmpty(item.DuongDanFile))
+                            {
+                                <span class="font-monospace text-muted" title="@item.DuongDanFile">
+                                    @System.IO.Path.GetFileName(item.DuongDanFile)
+                                </span>
+                            }
+                            @if (!string.IsNullOrEmpty(item.GhiChu))
+                            {
+                                <br /><em class="text-muted">@item.GhiChu</em>
+                            }
+                        </td>
+                        <td class="text-center">
+                            @if (item.KetQua == "ThanhCong" && !string.IsNullOrEmpty(item.DuongDanFile)
+                                 && System.IO.File.Exists(item.DuongDanFile))
+                            {
+                                <a asp-action="TaiFile" asp-route-id="@item.Id"
+                                   class="btn btn-outline-primary btn-sm py-0 px-2 me-1" title="Tải về">
+                                    <i class="bi bi-download"></i>
+                                </a>
+                                <form asp-action="XoaFile" method="post" class="d-inline"
+                                      onsubmit="return confirm('Xóa file backup này khỏi đĩa cứng?')">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button class="btn btn-outline-danger btn-sm py-0 px-2" title="Xóa file">
+                                        <i class="bi bi-trash3"></i>
+                                    </button>
+                                </form>
+                            }
+                            else if (item.KetQua == "ThanhCong")
+                            {
+                                <small class="text-muted"><i class="bi bi-file-earmark-x me-1"></i>File đã xóa</small>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@functions {
+    string FormatBytes(long bytes)
+    {
+        if (bytes >= 1_073_741_824) return $"{bytes / 1_073_741_824.0:N2} GB";
+        if (bytes >= 1_048_576)     return $"{bytes / 1_048_576.0:N2} MB";
+        return $"{bytes / 1024.0:N1} KB";
+    }
+}
+
+@section Scripts {
+<script>
+    function xacNhanBackup() {
+        const loai = document.getElementById('selLoai').value;
+        if (!confirm(`Bắt đầu backup ${loai}?\n\nQuá trình có thể mất vài phút, trang sẽ tự làm mới khi hoàn tất.`))
+            return false;
+        document.getElementById('btnBackup').disabled = true;
+        document.getElementById('btnBackup').innerHTML =
+            '<span class="spinner-border spinner-border-sm me-1"></span>Đang chạy...';
+        return true;
+    }
+</script>
+}

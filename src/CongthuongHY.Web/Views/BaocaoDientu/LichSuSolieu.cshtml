@@ -1,0 +1,201 @@
+@model List<CongthuongHY.Core.Entities.ChitieuSolieuHistory>
+@using CongthuongHY.Core.Entities
+@{
+    ViewData["Title"] = "Lịch sử số liệu";
+    var baocao = (BaocaoDientu)ViewBag.Baocao;
+    var nhatky  = (List<NhatkyHethong>)ViewBag.Nhatky;
+
+    // Timeline labels
+    string TsLabel(string tt) => tt switch {
+        "DuThao"       => "Bản nháp",
+        "DaGui"        => "Đã gửi",
+        "TiepNhan"     => "Tiếp nhận",
+        "KiemTra"      => "Kiểm tra",
+        "ChoDuyet"     => "Trình duyệt",
+        "DaDuyet"      => "Đã duyệt",
+        "YeuCauLaiLai" => "Trả lại",
+        _              => tt
+    };
+    string TsColor(string h) => h switch {
+        "DaGui" or "Them"  => "primary",
+        "TiepNhan"         => "info",
+        "KiemTra"          => "warning",
+        "ChoDuyet"         => "secondary",
+        "DaDuyet" or "Phê duyệt" => "success",
+        "YeuCauLaiLai" or "Trả lại" => "danger",
+        _                  => "light"
+    };
+
+    // Group history by (LanGui, NgaySua batch within 30 seconds)
+    var groups = Model
+        .GroupBy(h => (h.LanGui, h.HanhDong, Batch: h.NgaySua.ToString("yyyyMMddHHmm")))
+        .OrderByDescending(g => g.First().NgaySua)
+        .ToList();
+}
+
+<style>
+    .timeline { position:relative; padding-left: 28px; }
+    .timeline::before { content:''; position:absolute; left:10px; top:0; bottom:0; width:2px; background:#dee2e6; }
+    .tl-item { position:relative; margin-bottom:16px; }
+    .tl-dot { position:absolute; left:-23px; top:4px; width:12px; height:12px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 2px currentColor; }
+    .diff-old { background:#fef2f2; color:#991b1b; padding:1px 6px; border-radius:4px; text-decoration:line-through; font-size:.78rem; }
+    .diff-new { background:#f0fdf4; color:#166534; padding:1px 6px; border-radius:4px; font-size:.78rem; font-weight:600; }
+    .diff-arrow { color:#6c757d; font-size:.7rem; margin:0 3px; }
+    .null-val { color:#9ca3af; font-style:italic; font-size:.76rem; }
+</style>
+
+<div class="d-flex align-items-center mb-3 gap-2">
+    <a href="javascript:history.back()" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left"></i>
+    </a>
+    <div class="flex-grow-1">
+        <h5 class="mb-0 fw-bold">
+            Lịch sử số liệu
+            <span class="fw-normal text-primary ms-1">@baocao.KyBaocao?.TenKy</span>
+        </h5>
+        <small class="text-muted">
+            <i class="bi bi-building me-1"></i>@baocao.Donvi?.TenDonvi
+        </small>
+    </div>
+    <span class="badge bg-secondary">@baocao.TrangThai</span>
+</div>
+
+<div class="row g-3">
+
+    @* ── Timeline trạng thái ── *@
+    <div class="col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header py-2 fw-semibold small">
+                <i class="bi bi-diagram-3 me-1 text-primary"></i>Lịch sử trạng thái
+            </div>
+            <div class="card-body px-3 py-3">
+                @if (!nhatky.Any())
+                {
+                    <div class="text-muted small">Chưa có nhật ký.</div>
+                }
+                else
+                {
+                    <div class="timeline">
+                        @* Sự kiện tạo *@
+                        <div class="tl-item">
+                            <div class="tl-dot text-secondary" style="color:#6c757d"></div>
+                            <div class="small fw-semibold">Tạo bản nháp</div>
+                            <div class="text-muted" style="font-size:.72rem">
+                                @baocao.NgayTao.ToString("dd/MM/yyyy HH:mm")
+                            </div>
+                        </div>
+                        @foreach (var nk in nhatky)
+                        {
+                            var cls = TsColor(nk.HanhDong);
+                            <div class="tl-item">
+                                <div class="tl-dot text-@cls" style="color:var(--bs-@cls)"></div>
+                                <div class="d-flex align-items-center gap-1 flex-wrap">
+                                    <span class="badge bg-@cls small">@TsLabel(nk.HanhDong)</span>
+                                    <span class="small text-muted">@(nk.Nguoidung?.HoTen ?? "—")</span>
+                                </div>
+                                <div class="text-muted" style="font-size:.72rem">
+                                    @nk.ThoiGian.ToString("dd/MM/yyyy HH:mm")
+                                </div>
+                                @if (!string.IsNullOrEmpty(nk.MoTa))
+                                {
+                                    <div class="small text-muted fst-italic mt-1">@nk.MoTa</div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @* ── Lịch sử số liệu ── *@
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header py-2 d-flex align-items-center justify-content-between">
+                <span class="fw-semibold small">
+                    <i class="bi bi-clock-history me-1 text-primary"></i>Thay đổi số liệu
+                </span>
+                <span class="badge bg-light text-secondary border">@Model.Count thay đổi</span>
+            </div>
+
+            @if (!Model.Any())
+            {
+                <div class="card-body text-center text-muted py-5">
+                    <i class="bi bi-inbox fs-2 d-block mb-2 opacity-50"></i>
+                    Chưa có thay đổi số liệu nào được ghi lại.
+                </div>
+            }
+            else
+            {
+                <div class="card-body p-0">
+                    @foreach (var grp in groups)
+                    {
+                        var first  = grp.First();
+                        var ts     = first.NgaySua;
+                        var label  = first.HanhDong == "Gui" ? "Gửi báo cáo" : "Lưu bản nháp";
+                        var color  = first.HanhDong == "Gui" ? "primary" : "secondary";
+                        var items  = grp.ToList();
+
+                        <div class="border-bottom">
+                            <div class="px-3 py-2 d-flex align-items-center gap-2 bg-light">
+                                <span class="badge bg-@color">Lần @first.LanGui – @label</span>
+                                <span class="small text-muted">@ts.ToString("dd/MM/yyyy HH:mm:ss")</span>
+                                <span class="small text-muted ms-auto">@(first.NguoiSua?.HoTen ?? "—")</span>
+                                <span class="badge bg-light text-secondary border small">@items.Count ô</span>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-sm mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th class="small" style="width:90px">Mã CT</th>
+                                            <th class="small">Chỉ tiêu</th>
+                                            <th class="small" style="width:60px">Cột</th>
+                                            <th class="small" style="min-width:160px">Thay đổi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var h in items.OrderBy(x => x.Chitieu?.MaChitieu).ThenBy(x => x.MaCot))
+                                        {
+                                            <tr>
+                                                <td class="font-monospace small text-muted">
+                                                    @h.Chitieu?.MaChitieu
+                                                </td>
+                                                <td class="small">
+                                                    @h.Chitieu?.TenChitieu?.Trim()
+                                                    <div class="text-muted" style="font-size:.68rem">
+                                                        @h.Chitieu?.NhomChitieu?.TenNhom
+                                                    </div>
+                                                </td>
+                                                <td class="small font-monospace text-center">@h.MaCot</td>
+                                                <td>
+                                                    @if (h.GiaTriCu.HasValue)
+                                                    {
+                                                        <span class="diff-old">@h.GiaTriCu.Value.ToString("G")</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="null-val">trống</span>
+                                                    }
+                                                    <span class="diff-arrow">→</span>
+                                                    @if (h.GiaTriMoi.HasValue)
+                                                    {
+                                                        <span class="diff-new">@h.GiaTriMoi.Value.ToString("G")</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="null-val">xóa</span>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+</div>

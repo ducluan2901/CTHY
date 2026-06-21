@@ -1,0 +1,173 @@
+@model CongthuongHY.Web.Models.TongHopViewModel
+@{
+    ViewData["Title"] = "Tổng hợp số liệu";
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+    <h4 class="mb-0"><i class="bi bi-table me-2"></i>Tổng hợp số liệu báo cáo</h4>
+    <div class="d-flex gap-2">
+        <a asp-action="SoSanhKy"
+           asp-route-idKyMoi="@Model.Ky.Id"
+           class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-bar-chart-line me-1"></i>So sánh kỳ
+        </a>
+        <a asp-action="InTongHop"
+           asp-route-idKy="@Model.Ky.Id"
+           asp-route-trangThai="@Model.TrangThaiFilter"
+           class="btn btn-outline-dark btn-sm" target="_blank">
+            <i class="bi bi-printer me-1"></i>In tổng hợp
+        </a>
+        <a asp-action="XuatExcel"
+           asp-route-idKy="@Model.Ky.Id"
+           asp-route-trangThai="@Model.TrangThaiFilter"
+           class="btn btn-success btn-sm">
+            <i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel
+        </a>
+    </div>
+</div>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger py-2">@TempData["Error"]</div>
+}
+
+@* Bộ lọc *@
+<div class="card shadow-sm mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small mb-1">Kỳ báo cáo</label>
+                <select name="idKy" class="form-select form-select-sm" onchange="this.form.submit()">
+                    @foreach (var ky in Model.AllKy)
+                    {
+                        <option value="@ky.Id" selected="@(ky.Id == Model.Ky.Id ? "selected" : null)">
+                            @ky.TenKy
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Trạng thái lọc</label>
+                <select name="trangThai" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="DaDuyet"  selected="@(Model.TrangThaiFilter == "DaDuyet"  ? "selected" : null)">Chỉ đã duyệt</option>
+                    <option value="TatCa"    selected="@(Model.TrangThaiFilter == "TatCa"    ? "selected" : null)">Tất cả đã gửi</option>
+                </select>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* Thống kê nhanh *@
+<div class="row g-2 mb-3">
+    <div class="col-auto">
+        <span class="badge bg-success fs-6">
+            <i class="bi bi-check-circle me-1"></i>@Model.SoDaDuyet đơn vị đã nộp
+        </span>
+    </div>
+    <div class="col-auto">
+        <span class="badge bg-secondary fs-6">
+            <i class="bi bi-x-circle me-1"></i>@Model.DonViChuaNop.Count đơn vị chưa nộp
+        </span>
+    </div>
+    <div class="col-auto">
+        <span class="badge bg-primary fs-6">
+            <i class="bi bi-building me-1"></i>Tổng: @Model.SoTong đơn vị
+        </span>
+    </div>
+</div>
+
+@if (!Model.LinhvucGroups.Any())
+{
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle me-1"></i>
+        Chưa có số liệu nào được ghi nhận cho kỳ <strong>@Model.Ky.TenKy</strong>
+        với điều kiện lọc "@Model.TrangThaiFilter".
+    </div>
+}
+else
+{
+    @foreach (var linhvuc in Model.LinhvucGroups)
+    {
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-primary text-white py-2">
+                <i class="bi bi-folder2-open me-2"></i>
+                <strong>@linhvuc.MaLinhVuc – @linhvuc.TenLinhVuc</strong>
+            </div>
+            <div class="card-body p-0">
+                @foreach (var nhom in linhvuc.Nhoms)
+                {
+                    <div class="border-bottom">
+                        <div class="px-3 py-2 bg-light">
+                            <small class="fw-semibold text-secondary">
+                                <i class="bi bi-collection me-1"></i>@nhom.MaNhom – @nhom.TenNhom
+                            </small>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width:110px">Mã CT</th>
+                                        <th>Tên chỉ tiêu</th>
+                                        <th style="width:90px">Đơn vị</th>
+                                        <th style="width:90px" class="text-center">Số ĐV</th>
+                                        <th style="width:160px" class="text-end">Tổng hiện trạng</th>
+                                        <th style="width:160px" class="text-end">TB hiện trạng</th>
+                                        <th style="width:160px" class="text-end">Tổng quy hoạch</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var ct in nhom.Chitieus)
+                                    {
+                                        <tr>
+                                            <td class="font-monospace small">@ct.MaChitieu</td>
+                                            <td class="small">@ct.TenChitieu</td>
+                                            <td class="small text-muted">@ct.DonViTinh</td>
+                                            <td class="text-center small">
+                                                @if (ct.SoDonViCoSoLieu > 0)
+                                                {
+                                                    <span class="badge bg-info text-dark">@ct.SoDonViCoSoLieu</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">—</span>
+                                                }
+                                            </td>
+                                            <td class="text-end fw-semibold small">
+                                                @(ct.TongHienTrang.HasValue ? ct.TongHienTrang.Value.ToString("N4") : "—")
+                                            </td>
+                                            <td class="text-end small text-muted">
+                                                @(ct.TrungBinhHienTrang.HasValue ? ct.TrungBinhHienTrang.Value.ToString("N4") : "—")
+                                            </td>
+                                            <td class="text-end small">
+                                                @(ct.TongQuyHoach.HasValue ? ct.TongQuyHoach.Value.ToString("N4") : "—")
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+}
+
+@* Đơn vị chưa nộp *@
+@if (Model.DonViChuaNop.Any())
+{
+    <div class="card shadow-sm border-warning">
+        <div class="card-header bg-warning py-2 fw-semibold">
+            <i class="bi bi-exclamation-circle me-1"></i>
+            Đơn vị chưa nộp báo cáo (@Model.DonViChuaNop.Count)
+        </div>
+        <div class="card-body py-2">
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var donvi in Model.DonViChuaNop)
+                {
+                    <span class="badge bg-secondary">@donvi.TenDonvi</span>
+                }
+            </div>
+        </div>
+    </div>
+}

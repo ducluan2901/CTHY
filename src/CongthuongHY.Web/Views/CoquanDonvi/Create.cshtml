@@ -1,0 +1,67 @@
+@model CongthuongHY.Web.Models.CoquanDonviViewModel
+@{
+    ViewData["Title"] = "Thêm Cơ quan, Đơn vị";
+}
+
+<div class="d-flex align-items-center mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i></a>
+    <h4 class="mb-0">Thêm Cơ quan, Đơn vị</h4>
+</div>
+
+<div class="card shadow-sm" style="max-width:700px">
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="MaDonvi" class="form-label fw-semibold"></label>
+                    <input asp-for="MaDonvi" class="form-control" placeholder="VD: XA_001" />
+                    <span asp-validation-for="MaDonvi" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="CapDonvi" class="form-label fw-semibold"></label>
+                    <select asp-for="CapDonvi" class="form-select">
+                        <option value="Tinh">Tỉnh / Thành phố</option>
+                        <option value="Xa" selected>Xã / Phường / Thị trấn</option>
+                    </select>
+                    <span asp-validation-for="CapDonvi" class="text-danger small"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="TenDonvi" class="form-label fw-semibold"></label>
+                    <input asp-for="TenDonvi" class="form-control" placeholder="Tên đầy đủ của đơn vị" />
+                    <span asp-validation-for="TenDonvi" class="text-danger small"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="IdParent" class="form-label fw-semibold"></label>
+                    <select asp-for="IdParent" asp-items="ViewBag.ParentList" class="form-select">
+                        <option value="">-- Không có (đơn vị gốc) --</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label asp-for="DiaChi" class="form-label fw-semibold"></label>
+                    <input asp-for="DiaChi" class="form-control" placeholder="Địa chỉ trụ sở" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="DienThoai" class="form-label fw-semibold"></label>
+                    <input asp-for="DienThoai" class="form-control" placeholder="0221.xxxxxx" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Email" class="form-label fw-semibold"></label>
+                    <input asp-for="Email" class="form-control" type="email" placeholder="email@example.com" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+            </div>
+            <hr />
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save"></i> Lưu
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

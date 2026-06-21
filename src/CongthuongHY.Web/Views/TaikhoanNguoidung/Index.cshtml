@@ -1,0 +1,170 @@
+@model CongthuongHY.Web.Models.TaikhoanIndexViewModel
+@{
+    ViewData["Title"] = "Quản lý Tài khoản Người dùng";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0"><i class="bi bi-people"></i> Quản lý Tài khoản</h4>
+    <a asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-person-plus"></i> Thêm tài khoản
+    </a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        <i class="bi bi-check-circle"></i> @Html.Raw(TempData["Success"])
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        <i class="bi bi-exclamation-triangle"></i> @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- Bộ lọc -->
+<div class="card shadow-sm mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small mb-1">Tìm kiếm</label>
+                <input type="text" name="search" value="@Model.Search" class="form-control form-control-sm"
+                       placeholder="Họ tên, tên đăng nhập..." />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small mb-1">Đơn vị</label>
+                <select name="idDonvi" asp-items="ViewBag.DonviList" class="form-select form-select-sm">
+                    <option value="">-- Tất cả đơn vị --</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-search"></i> Lọc
+                </button>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary ms-1">Xóa lọc</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header py-2 d-flex justify-content-between align-items-center">
+        <small class="text-muted">Tổng: <strong>@Model.Total</strong> tài khoản</small>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover table-striped mb-0 align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>Họ và tên</th>
+                    <th>Tên đăng nhập</th>
+                    <th>Đơn vị</th>
+                    <th>Vai trò</th>
+                    <th>Đăng nhập gần nhất</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr class="@(item.TrangThai == "Khoa" ? "table-secondary" : "")">
+                        <td>
+                            <div class="fw-semibold">@item.HoTen</div>
+                            <small class="text-muted">@item.Email</small>
+                        </td>
+                        <td><code>@item.TenDangNhap</code></td>
+                        <td><small>@item.TenDonvi</small></td>
+                        <td>
+                            @foreach (var q in item.Quyens)
+                            {
+                                <span class="badge bg-info text-dark me-1">@q</span>
+                            }
+                        </td>
+                        <td>
+                            @if (item.NgayDangNhapCuoi.HasValue)
+                            {
+                                <small>@item.NgayDangNhapCuoi.Value.ToString("dd/MM/yyyy HH:mm")</small>
+                            }
+                            else
+                            {
+                                <small class="text-muted">Chưa đăng nhập</small>
+                            }
+                        </td>
+                        <td>
+                            @switch (item.TrangThai)
+                            {
+                                case "HoatDong":
+                                    <span class="badge bg-success">Hoạt động</span>
+                                    break;
+                                case "Khoa":
+                                    <span class="badge bg-danger">Bị khóa</span>
+                                    break;
+                                default:
+                                    <span class="badge bg-secondary">@item.TrangThai</span>
+                                    break;
+                            }
+                        </td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm">
+                                <a asp-action="Edit" asp-route-id="@item.Id"
+                                   class="btn btn-outline-primary" title="Sửa">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <!-- Khóa/Mở khóa -->
+                                <form asp-action="ToggleLock" asp-route-id="@item.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('@(item.TrangThai == "Khoa" ? "Mở khóa" : "Khóa") tài khoản này?')">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit"
+                                            class="btn @(item.TrangThai == "Khoa" ? "btn-outline-success" : "btn-outline-warning")"
+                                            title="@(item.TrangThai == "Khoa" ? "Mở khóa" : "Khóa tài khoản")">
+                                        <i class="bi @(item.TrangThai == "Khoa" ? "bi-unlock" : "bi-lock")"></i>
+                                    </button>
+                                </form>
+                                <!-- Reset mật khẩu -->
+                                <form asp-action="ResetMatKhau" asp-route-id="@item.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Đặt lại mật khẩu mặc định cho @item.TenDangNhap?')">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-outline-secondary" title="Đặt lại mật khẩu">
+                                        <i class="bi bi-key"></i>
+                                    </button>
+                                </form>
+                                @if (item.Quyens.Contains("ChuyenVien"))
+                                {
+                                    <a asp-action="PhanQuyenLinhVuc" asp-route-id="@item.Id"
+                                       class="btn btn-outline-info" title="Phân quyền lĩnh vực">
+                                        <i class="bi bi-shield-check"></i>
+                                    </a>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Items.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">Không có tài khoản nào.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.TotalPages > 1)
+    {
+        <div class="card-footer py-2">
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    @for (int i = 1; i <= Model.TotalPages; i++)
+                    {
+                        <li class="page-item @(i == Model.Page ? "active" : "")">
+                            <a class="page-link" asp-action="Index"
+                               asp-route-page="@i"
+                               asp-route-search="@Model.Search"
+                               asp-route-idDonvi="@Model.IdDonvi">@i</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        </div>
+    }
+</div>

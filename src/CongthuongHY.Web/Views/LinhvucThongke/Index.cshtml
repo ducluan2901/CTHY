@@ -1,0 +1,113 @@
+@model List<CongthuongHY.Core.Entities.LinhvucThongke>
+@{
+    ViewData["Title"] = "Lĩnh vực thống kê";
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h4 class="mb-0"><i class="bi bi-tags me-2"></i>Lĩnh vực thống kê</h4>
+    @if (User.IsInRole("Admin") || User.IsInRole("LanhDaoPhong"))
+    {
+        <a asp-action="Create" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>Thêm lĩnh vực
+        </a>
+    }
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show py-2">
+        <i class="bi bi-check-circle me-1"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show py-2">
+        <i class="bi bi-exclamation-triangle me-1"></i>@TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th style="width:90px">Mã LV</th>
+                    <th>Tên lĩnh vực</th>
+                    <th style="width:90px" class="text-center">Thứ tự</th>
+                    <th style="width:110px" class="text-center">Nhóm CT</th>
+                    <th style="width:120px" class="text-center">Trạng thái</th>
+                    <th style="width:140px" class="text-center">Hành động</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">Chưa có lĩnh vực nào.</td></tr>
+                }
+                @foreach (var item in Model)
+                {
+                    var soNhomHoat = item.NhomChitieus.Count(n => n.IsActive);
+                    var soNhomTat  = item.NhomChitieus.Count(n => !n.IsActive);
+                    <tr class="@(item.IsActive ? "" : "table-secondary text-muted")">
+                        <td class="font-monospace fw-semibold">@item.MaLinhVuc</td>
+                        <td>
+                            <a asp-action="Edit" asp-route-id="@item.Id"
+                               class="text-decoration-none fw-semibold @(item.IsActive ? "" : "text-muted")">
+                                @item.TenLinhVuc
+                            </a>
+                        </td>
+                        <td class="text-center">@item.ThuTu</td>
+                        <td class="text-center">
+                            @if (soNhomHoat > 0)
+                            {
+                                <span class="badge bg-primary">@soNhomHoat đang dùng</span>
+                            }
+                            @if (soNhomTat > 0)
+                            {
+                                <span class="badge bg-secondary ms-1">@soNhomTat ẩn</span>
+                            }
+                            @if (soNhomHoat == 0 && soNhomTat == 0)
+                            {
+                                <span class="text-muted small">—</span>
+                            }
+                        </td>
+                        <td class="text-center">
+                            @if (item.IsActive)
+                            {
+                                <span class="badge bg-success">Hoạt động</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Đã ẩn</span>
+                            }
+                        </td>
+                        <td class="text-center">
+                            <a asp-action="Edit" asp-route-id="@item.Id"
+                               class="btn btn-outline-primary btn-sm py-0 px-2 me-1" title="Sửa">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            @if (User.IsInRole("Admin") && item.IsActive)
+                            {
+                                <form asp-action="Delete" method="post" class="d-inline"
+                                      onsubmit="return confirm('Ẩn lĩnh vực \'@item.TenLinhVuc\'?')">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button class="btn btn-outline-danger btn-sm py-0 px-2" title="Ẩn">
+                                        <i class="bi bi-eye-slash"></i>
+                                    </button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer text-muted small py-2">
+        Tổng: @Model.Count lĩnh vực
+        (@Model.Count(x => x.IsActive) hoạt động,
+         @Model.Count(x => !x.IsActive) đã ẩn)
+    </div>
+</div>

@@ -1,0 +1,185 @@
+@model List<CongthuongHY.Web.Models.BaocaoIndexViewModel>?
+@using CongthuongHY.Web.Models
+@{
+    ViewData["Title"] = "Tìm kiếm báo cáo";
+    var allKy = (IEnumerable<CongthuongHY.Core.Entities.KyBaocao>)ViewBag.AllKy;
+    bool daTimKiem = (bool)ViewBag.DaTimKiem;
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h4 class="mb-0"><i class="bi bi-search me-2"></i>Tìm kiếm & lọc báo cáo</h4>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body pb-2">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Kỳ báo cáo</label>
+                <select name="idKy" class="form-select form-select-sm">
+                    <option value="">-- Tất cả kỳ --</option>
+                    @foreach (var ky in allKy.OrderByDescending(k => k.TuNgay))
+                    {
+                        if (ViewBag.IdKy != null && (int)ViewBag.IdKy == ky.Id)
+                        {
+                            <option value="@ky.Id" selected>@ky.TenKy</option>
+                        }
+                        else
+                        {
+                            <option value="@ky.Id">@ky.TenKy</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Tên đơn vị</label>
+                <input type="text" name="q" class="form-control form-control-sm"
+                       placeholder="Tìm theo tên đơn vị…" value="@ViewBag.Q" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Trạng thái</label>
+                <select name="trangThai" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    @{
+                        var ttOptions = new[] {
+                            ("ChuaNop",      "Chưa nộp"),
+                            ("DaNop",        "Đã nộp"),
+                            ("TiepNhan",     "Tiếp nhận"),
+                            ("KiemTra",      "Kiểm tra"),
+                            ("ChoDuyet",     "Chờ duyệt"),
+                            ("DaDuyet",      "Đã duyệt"),
+                            ("YeuCauLaiLai", "Yêu cầu làm lại"),
+                        };
+                        foreach (var (val, lbl) in ttOptions)
+                        {
+                            if ((string?)ViewBag.TrangThai == val)
+                            {
+                                <option value="@val" selected>@lbl</option>
+                            }
+                            else
+                            {
+                                <option value="@val">@lbl</option>
+                            }
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Ngày gửi từ</label>
+                <input type="date" name="ngayTu" class="form-control form-control-sm" value="@ViewBag.NgayTu" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Đến ngày</label>
+                <input type="date" name="ngayDen" class="form-control form-control-sm" value="@ViewBag.NgayDen" />
+            </div>
+            <div class="col-12 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="bi bi-search me-1"></i>Tìm kiếm
+                </button>
+                <a asp-action="TimKiem" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-x-circle me-1"></i>Xóa bộ lọc
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (!daTimKiem)
+{
+    <div class="text-center text-muted py-5">
+        <i class="bi bi-search fs-1 d-block mb-2 opacity-25"></i>
+        Nhập điều kiện lọc và bấm <strong>Tìm kiếm</strong> để hiển thị kết quả.
+    </div>
+}
+else if (Model == null || !Model.Any())
+{
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle me-1"></i>Không tìm thấy báo cáo nào phù hợp với điều kiện đã chọn.
+    </div>
+}
+else
+{
+    <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center py-2">
+            <span class="small text-muted">Tìm thấy <strong>@Model.Count</strong> báo cáo</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Đơn vị</th>
+                        <th>Kỳ báo cáo</th>
+                        <th class="text-center" style="width:110px">Loại kỳ</th>
+                        <th class="text-center" style="width:130px">Trạng thái</th>
+                        <th style="width:110px">Ngày gửi</th>
+                        <th style="width:110px">Ngày duyệt</th>
+                        <th style="width:70px" class="text-center">Lần gửi</th>
+                        <th style="width:100px" class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        var (tsCls, tsLabel) = item.TrangThai switch {
+                            "ChuaNop"      => ("secondary", "Chưa nộp"),
+                            "DaNop"        => ("info",      "Đã nộp"),
+                            "TiepNhan"     => ("primary",   "Tiếp nhận"),
+                            "KiemTra"      => ("warning",   "Kiểm tra"),
+                            "ChoDuyet"     => ("warning",   "Chờ duyệt"),
+                            "DaDuyet"      => ("success",   "Đã duyệt"),
+                            "YeuCauLaiLai" => ("danger",    "Trả lại"),
+                            _              => ("light",     item.TrangThai)
+                        };
+                        var loaiLabel = item.LoaiKy switch {
+                            "Thang" => "Tháng", "Quy" => "Quý", "Nam" => "Năm", _ => item.LoaiKy
+                        };
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@item.TenDonvi</div>
+                                @if (!string.IsNullOrEmpty(item.TenNguoiGui))
+                                {
+                                    <small class="text-muted">Người gửi: @item.TenNguoiGui</small>
+                                }
+                            </td>
+                            <td>@item.TenKy</td>
+                            <td class="text-center"><span class="badge bg-info text-dark">@loaiLabel</span></td>
+                            <td class="text-center"><span class="badge bg-@tsCls">@tsLabel</span></td>
+                            <td class="small">@(item.NgayGui?.ToString("dd/MM/yyyy") ?? "—")</td>
+                            <td class="small">@(item.NgayDuyet?.ToString("dd/MM/yyyy") ?? "—")</td>
+                            <td class="text-center">
+                                @if (item.LanGui > 1)
+                                {
+                                    <span class="badge bg-warning text-dark">@item.LanGui</span>
+                                }
+                                else
+                                {
+                                    @item.LanGui
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    <a asp-action="DuyetChitiet" asp-route-id="@item.Id"
+                                       class="btn btn-outline-primary" title="Xem chi tiết">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a asp-action="InBaocao" asp-route-id="@item.Id"
+                                       class="btn btn-outline-secondary" title="In báo cáo" target="_blank">
+                                        <i class="bi bi-printer"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        @if (!string.IsNullOrEmpty(item.LyDoTraLai))
+                        {
+                            <tr class="table-danger">
+                                <td colspan="8" class="py-1 ps-4 small text-danger">
+                                    <i class="bi bi-arrow-return-right me-1"></i>
+                                    <em>Lý do trả lại: @item.LyDoTraLai</em>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

@@ -1,0 +1,156 @@
+@model CongthuongHY.Web.Models.KyBaocaoFormViewModel
+@{
+    ViewData["Title"] = "Tạo kỳ báo cáo mới";
+}
+
+<div class="d-flex align-items-center mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i></a>
+    <h4 class="mb-0">Tạo kỳ báo cáo mới</h4>
+</div>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert alert-danger py-2 mb-3">
+                            @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                            {
+                                <div><i class="bi bi-exclamation-triangle me-1"></i>@err.ErrorMessage</div>
+                            }
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label asp-for="TenKy" class="form-label fw-semibold"></label>
+                        <input asp-for="TenKy" class="form-control" placeholder="VD: Tháng 6/2026" id="tenKyInput" />
+                        <span asp-validation-for="TenKy" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="LoaiKy" class="form-label fw-semibold"></label>
+                        <select asp-for="LoaiKy" class="form-select" id="loaiKySelect">
+                            <optgroup label="Báo cáo thường xuyên (TT34)">
+                                <option value="Thang">Tháng (biểu 01-03)</option>
+                                <option value="3Thang">3 tháng (biểu 04)</option>
+                                <option value="6Thang">6 tháng (biểu 04)</option>
+                                <option value="9Thang">9 tháng (biểu 04)</option>
+                                <option value="Nam">Năm (biểu 05-13)</option>
+                                <option value="2Nam">2 năm (biểu 12)</option>
+                            </optgroup>
+                            <optgroup label="Khác">
+                                <option value="Quy">Quý</option>
+                            </optgroup>
+                        </select>
+                        <div class="form-text small text-muted">
+                            Theo Thông tư 34/2022/TT-BCT
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="TuNgay" class="form-label fw-semibold"></label>
+                            <input asp-for="TuNgay" class="form-control" type="date" id="tuNgay"
+                                   value="@Model.TuNgay.ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="TuNgay" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="DenNgay" class="form-label fw-semibold"></label>
+                            <input asp-for="DenNgay" class="form-control" type="date" id="denNgay"
+                                   value="@Model.DenNgay.ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="DenNgay" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label asp-for="HanNopBaocao" class="form-label fw-semibold"></label>
+                        <input asp-for="HanNopBaocao" class="form-control" type="date" id="hanNop"
+                               value="@Model.HanNopBaocao.ToString("yyyy-MM-dd")" />
+                        <div class="form-text">Hạn cuối cùng các đơn vị phải nộp báo cáo</div>
+                        <span asp-validation-for="HanNopBaocao" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-plus-circle me-1"></i>Tạo kỳ
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card border-0 bg-light">
+            <div class="card-body small">
+                <h6 class="fw-semibold"><i class="bi bi-lightbulb me-1"></i>Gợi ý điền nhanh</h6>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="fillThang()">Tháng này</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="fillKy3t()">3 tháng</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="fillKy6t()">6 tháng</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="fillKy9t()">9 tháng</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="fillNam()">Năm nay</button>
+                </div>
+                <hr />
+                <p class="text-muted mb-1"><strong>Luồng trạng thái:</strong></p>
+                <div class="d-flex align-items-center gap-1 flex-wrap">
+                    <span class="badge bg-success">Mở</span>
+                    <i class="bi bi-arrow-right"></i>
+                    <span class="badge bg-warning text-dark">Đang thu thập</span>
+                    <i class="bi bi-arrow-right"></i>
+                    <span class="badge bg-secondary">Đã đóng</span>
+                </div>
+                <p class="text-muted mt-2 mb-0 small">Kỳ mới tạo ở trạng thái <strong>Mở</strong>. Khi đơn vị bắt đầu nộp, chuyển sang <strong>Đang thu thập</strong>. Sau hạn nộp, đóng kỳ lại.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function fillThang() {
+            const now = new Date();
+            const y = now.getFullYear(), m = now.getMonth();
+            const first = new Date(y, m, 1), last = new Date(y, m + 1, 0);
+            const han = new Date(y, m + 1, 15);
+            setDates(first, last, han);
+            document.getElementById('loaiKySelect').value = 'Thang';
+            const tenKy = `Tháng ${m + 1}/${y}`;
+            document.getElementById('tenKyInput').value = tenKy;
+        }
+        function fillKy3t() {
+            const y = new Date().getFullYear();
+            setDates(new Date(y,0,1), new Date(y,2,31), new Date(y,2,29));
+            document.getElementById('loaiKySelect').value = '3Thang';
+            document.getElementById('tenKyInput').value = `3 tháng đầu năm ${y}`;
+        }
+        function fillKy6t() {
+            const y = new Date().getFullYear();
+            setDates(new Date(y,0,1), new Date(y,5,30), new Date(y,5,29));
+            document.getElementById('loaiKySelect').value = '6Thang';
+            document.getElementById('tenKyInput').value = `6 tháng đầu năm ${y}`;
+        }
+        function fillKy9t() {
+            const y = new Date().getFullYear();
+            setDates(new Date(y,0,1), new Date(y,8,30), new Date(y,8,29));
+            document.getElementById('loaiKySelect').value = '9Thang';
+            document.getElementById('tenKyInput').value = `9 tháng đầu năm ${y}`;
+        }
+        function fillNam() {
+            const y = new Date().getFullYear();
+            setDates(new Date(y, 0, 1), new Date(y, 11, 31), new Date(y + 1, 0, 31));
+            document.getElementById('loaiKySelect').value = 'Nam';
+            document.getElementById('tenKyInput').value = `Năm ${y}`;
+        }
+        function setDates(from, to, han) {
+            document.getElementById('tuNgay').value = fmt(from);
+            document.getElementById('denNgay').value = fmt(to);
+            document.getElementById('hanNop').value = fmt(han);
+        }
+        function fmt(d) {
+            return d.toISOString().split('T')[0];
+        }
+    </script>
+}

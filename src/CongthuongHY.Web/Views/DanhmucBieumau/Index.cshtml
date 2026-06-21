@@ -1,0 +1,143 @@
+@model List<CongthuongHY.Core.Entities.DanhmucBieumau>
+@{
+    ViewData["Title"] = "Danh mục biểu mẫu báo cáo";
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h4 class="mb-0"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Danh mục biểu mẫu báo cáo</h4>
+    @if (User.IsInRole("Admin") || User.IsInRole("LanhDaoPhong"))
+    {
+        <a asp-action="Create" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-circle me-1"></i>Thêm biểu mẫu
+        </a>
+    }
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show py-2">
+        <i class="bi bi-check-circle me-1"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Lĩnh vực</label>
+                <select name="idLinhVuc" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    @foreach (var item in (ViewBag.LinhvucList as SelectList ?? new SelectList(new List<object>())))
+                    {
+                        <option value="@item.Value" selected="@(item.Selected ? "selected" : null)">@item.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Trạng thái</label>
+                <select name="isActive" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="true" selected="@(ViewBag.IsActive == true ? "selected" : null)">Đang dùng</option>
+                    <option value="false" selected="@(ViewBag.IsActive == false ? "selected" : null)">Đã ẩn</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i>Lọc</button>
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm ms-1">Xóa lọc</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th style="width:110px">Mã BM</th>
+                    <th>Tên biểu mẫu</th>
+                    <th style="width:160px">Lĩnh vực</th>
+                    <th style="width:100px" class="text-center">Loại</th>
+                    <th style="width:80px" class="text-center">File mẫu</th>
+                    <th style="width:80px" class="text-center">Trạng thái</th>
+                    <th style="width:90px" class="text-center">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">Không có dữ liệu</td></tr>
+                }
+                @foreach (var item in Model)
+                {
+                    var fileCount = item.BieumauVanbans.Count(v => v.IsActive);
+                    <tr>
+                        <td class="font-monospace small fw-semibold">@item.MaBieumau</td>
+                        <td>
+                            @item.TenBieumau
+                            @if (!string.IsNullOrEmpty(item.MoTa))
+                            {
+                                <br /><small class="text-muted">@item.MoTa</small>
+                            }
+                        </td>
+                        <td class="small text-muted">@(item.LinhVuc?.TenLinhVuc ?? "—")</td>
+                        <td class="text-center">
+                            @{
+                                var (loaiCls, loaiLbl) = item.LoaiBieumau == "SoLieu"
+                                    ? ("primary", "Số liệu") : ("info", "Văn bản");
+                            }
+                            <span class="badge bg-@loaiCls">@loaiLbl</span>
+                        </td>
+                        <td class="text-center">
+                            @if (fileCount > 0)
+                            {
+                                <a asp-action="Edit" asp-route-id="@item.Id"
+                                   class="text-decoration-none text-success" title="@fileCount file đính kèm">
+                                    <i class="bi bi-paperclip"></i> @fileCount
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">—</span>
+                            }
+                        </td>
+                        <td class="text-center">
+                            @if (item.IsActive)
+                            {
+                                <span class="badge bg-success">Dùng</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Ẩn</span>
+                            }
+                        </td>
+                        <td class="text-center">
+                            @if (User.IsInRole("Admin") || User.IsInRole("LanhDaoPhong"))
+                            {
+                                <a asp-action="Edit" asp-route-id="@item.Id"
+                                   class="btn btn-outline-warning btn-sm py-0 px-1" title="Sửa / Upload file">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            }
+                            @if (item.IsActive && User.IsInRole("Admin"))
+                            {
+                                <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Ẩn biểu mẫu này?')">
+                                    @Html.AntiForgeryToken()
+                                    <button class="btn btn-outline-danger btn-sm py-0 px-1" title="Ẩn">
+                                        <i class="bi bi-eye-slash"></i>
+                                    </button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer text-muted small">
+        Tổng: <strong>@Model.Count</strong> biểu mẫu
+        (@Model.Count(x => x.IsActive) đang dùng)
+    </div>
+</div>

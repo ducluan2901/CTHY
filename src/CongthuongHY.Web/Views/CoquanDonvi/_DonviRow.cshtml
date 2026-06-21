@@ -1,0 +1,61 @@
+@model (CongthuongHY.Web.Models.CoquanDonviViewModel Item, int Level)
+@{
+    var item = Model.Item;
+    var level = Model.Level;
+    var padding = level * 24;
+}
+
+<tr>
+    <td>
+        <span style="padding-left: @(padding)px">
+            @if (item.Children.Any())
+            {
+                <i class="bi bi-folder2-open text-warning me-1"></i>
+            }
+            else
+            {
+                <i class="bi bi-building text-secondary me-1"></i>
+            }
+            @item.TenDonvi
+        </span>
+    </td>
+    <td><code>@item.MaDonvi</code></td>
+    <td>
+        @if (item.CapDonvi == "Tinh")
+        {
+            <span class="badge bg-primary">Tỉnh/TP</span>
+        }
+        else
+        {
+            <span class="badge bg-success">Xã/Phường</span>
+        }
+    </td>
+    <td>@item.DienThoai</td>
+    <td>
+        @if (item.IsActive)
+        {
+            <span class="badge bg-success">Hoạt động</span>
+        }
+        else
+        {
+            <span class="badge bg-secondary">Đã ẩn</span>
+        }
+    </td>
+    <td class="text-end">
+        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-pencil"></i>
+        </a>
+        <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline"
+              onsubmit="return confirm('Xác nhận ẩn đơn vị này?')">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-eye-slash"></i>
+            </button>
+        </form>
+    </td>
+</tr>
+
+@foreach (var child in item.Children)
+{
+    @await Html.PartialAsync("_DonviRow", (child, level + 1))
+}
