@@ -1,0 +1,29 @@
+## .NET / ASP.NET Core
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.swp
+
+## EF Migrations (giữ lại code, bỏ snapshot nếu muốn rebuild)
+# CongthuongHY.Infrastructure/Migrations/
+
+## Secrets / Config
+**/appsettings.Development.json
+**/appsettings.Production.json
+
+## Upload files (lưu ngoài webroot – không commit)
+uploads/
+
+## OS
+.DS_Store
+Thumbs.db
+
+## Rider / VS Code
+.idea/
+.vscode/
+*.DotSettings
+
+## Publish artifacts
+**/publish/
